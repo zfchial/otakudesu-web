@@ -1,5 +1,22 @@
 const OMNIFY_PROXY = '/api/omnify';
+const OMNIFY_KEY_STORE = 'nanostream-omnify-key';
 const omnifyState = { hls: null, streams: [], detail: null, epId: '' };
+
+function omGetKey() {
+  try { return (localStorage.getItem(OMNIFY_KEY_STORE) || '').trim(); } catch { return ''; }
+}
+
+function omSaveKey(btnOrInput) {
+  const wrap = btnOrInput?.closest?.('.nk-search');
+  const inp = wrap?.querySelector('input') || document.querySelector('.om-key-input');
+  const val = (inp?.value || '').trim();
+  try {
+    if (val) localStorage.setItem(OMNIFY_KEY_STORE, val);
+    else localStorage.removeItem(OMNIFY_KEY_STORE);
+  } catch {}
+  showToast?.(val ? 'API key OmnifyAnime disimpan' : 'API key OmnifyAnime dihapus');
+  loadOmnifyHome();
+}
 
 function omDestroyHls() {
   if (omnifyState.hls) {
@@ -9,9 +26,16 @@ function omDestroyHls() {
 }
 
 async function omFetch(path) {
-  const r = await fetch(`${OMNIFY_PROXY}${path}`, { headers: { Accept: 'application/json' } });
+  const key = omGetKey();
+  const headers = { Accept: 'application/json' };
+  if (key) headers['X-Omnify-Key'] = key;
+  const r = await fetch(`${OMNIFY_PROXY}${path}`, { headers });
+  const raw = await r.text();
   let d = null;
-  try { d = await r.json(); } catch {}
+  try { d = JSON.parse(raw); } catch {}
+  if (!d) {
+    throw Error(`Respons bukan JSON (HTTP ${r.status}). Coba hard-refresh (Ctrl+Shift+R) atau reset cache PWA.`);
+  }
   if (!r.ok || d?.success === false) {
     const msg = d?.error?.message || d?.error || d?.message || `HTTP ${r.status}`;
     const err = Error(msg);
@@ -24,8 +48,13 @@ async function omFetch(path) {
 function omList(d) {
   const root = d?.data ?? d;
   if (Array.isArray(root)) return root;
-  for (const k of ['items', 'results', 'anime', 'list', 'data', 'ongoing', 'completed', 'latest', 'popular']) {
+  for (const k of ['items', 'results', 'animes', 'anime', 'list', 'releases', 'data', 'ongoing', 'completed', 'latest', 'popular']) {
     if (Array.isArray(root?.[k])) return root[k];
+  }
+  if (root && typeof root === 'object') {
+    for (const v of Object.values(root)) {
+      if (Array.isArray(v) && v.length && typeof v[0] === 'object') return v;
+    }
   }
   return [];
 }
@@ -64,10 +93,19 @@ function omCard(item) {
   </article>`;
 }
 
+function omKeyBox() {
+  const saved = omGetKey();
+  return `<div class="nk-search" style="max-width:520px;margin:14px auto 0">
+    <input class="om-key-input" type="password" value="${esc(saved)}" placeholder="Tempel API Key OmnifyAnime..." onkeydown="if(event.key==='Enter')omSaveKey(this)">
+    <button class="btn btn-primary" onclick="omSaveKey(this)">Simpan Key</button>
+  </div>`;
+}
+
 function omFallbackBar(msg = '') {
   return `<div class="nk-empty" style="text-align:center">
     ${msg ? `<p style="margin:0 0 12px">${esc(msg)}</p>` : ''}
-    <p style="margin:0 0 12px;color:var(--muted);font-size:12.5px">Beralih ke source cadangan:</p>
+    ${omKeyBox()}
+    <p style="margin:18px 0 12px;color:var(--muted);font-size:12.5px">Atau beralih ke source cadangan:</p>
     <div class="kuro-pills" style="justify-content:center">
       <button class="kuro-pill" onclick="navClick('home',loadHome)">OtakuDesu</button>
       <button class="kuro-pill" onclick="navClick('samehadaku',loadSamehadakuHome)">Samehadaku</button>
@@ -94,7 +132,9 @@ function omSearchBar(q = '', active = 'home') {
       <button class="kuro-pill ${active === 'latest' ? 'active' : ''}" onclick="loadOmnifyList('latest',1)">Terbaru</button>
       <button class="kuro-pill ${active === 'movies' ? 'active' : ''}" onclick="loadOmnifyList('movies',1)">Movies</button>
       <button class="kuro-pill ${active === 'genres' ? 'active' : ''}" onclick="loadOmnifyGenres()">Genres</button>
+      <button class="kuro-pill" onclick="document.getElementById('omKeyModal')?.classList.toggle('hidden')">API Key</button>
     </div>
+    <div id="omKeyModal" class="${omGetKey() ? 'hidden' : ''}" style="margin-top:12px">${omKeyBox()}</div>
   </section>`;
 }
 
