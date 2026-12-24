@@ -659,7 +659,7 @@ async function upgradePlayer(embedUrl){
 
 function imgUrl(src){
   if(!src)return fallback;
-  return src.startsWith('https://otakudesu.blog')?`${API}/image?url=${encodeURIComponent(src)}`:src;
+  return src.startsWith('https://otakudesu.show')?`${API}/image?url=${encodeURIComponent(src)}`:src;
 }
 
 function img(src,title,eager=false){
