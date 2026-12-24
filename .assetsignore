@@ -1,0 +1,11 @@
+worker.js
+wrangler.jsonc
+package.json
+package-lock.json
+src
+node_modules
+Docs.txt
+.git
+.gitignore
+.hallmark
+.assetsignore
