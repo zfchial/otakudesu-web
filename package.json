@@ -1,0 +1,25 @@
+{
+  "name": "otakudesu-web",
+  "version": "1.0.0",
+  "description": "",
+  "main": "aidrama.js",
+  "scripts": {
+    "build": "tailwindcss -i src/input.css -o tailwind.css --minify",
+    "dev": "tailwindcss -i src/input.css -o tailwind.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zfchial/otakudesu-web.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/zfchial/otakudesu-web/issues"
+  },
+  "homepage": "https://github.com/zfchial/otakudesu-web#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.5",
+    "tailwindcss": "^4.3.5"
+  }
+}

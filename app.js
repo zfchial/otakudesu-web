@@ -249,8 +249,13 @@ async function api(path,retry=1){
 function applyTheme(t){
   document.documentElement.dataset.theme=t;
   const meta=document.getElementById('metaThemeColor');
-  if(meta)meta.setAttribute('content',t==='light'?'#f8fafc':'#09090b');
+  if(meta)meta.setAttribute('content',t==='light'?'#edf1f5':'#070b12');
 }
+
+window.addEventListener('scroll',()=>{
+  const tb=document.getElementById('topbar');
+  if(tb)tb.classList.toggle('scrolled',window.scrollY>16);
+},{passive:true});
 
 function toggleTheme(){
   const cur=document.documentElement.dataset.theme||'dark';
@@ -717,6 +722,7 @@ async function loadHome(){
     const railOngoing=(ongoingList.length>1?ongoingList.slice(1,13):ongoingList.slice(0,12));
     setView(gen,`
       ${hero?`<section class="hero">
+        ${hero.image?`<div class="hero-backdrop" style="background-image:url('${esc(imgUrl(hero.image))}')"></div>`:''}
         <div class="hero-body">
           <span class="hero-kicker">Unggulan Hari Ini</span>
           <h1>${esc(cleanTitle(hero.title||'Streaming anime favoritmu'))}</h1>

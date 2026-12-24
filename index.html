@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NanoStreaming — Streaming Anime Subtitle Indonesia</title>
 <meta name="description" content="NanoStreaming — platform streaming anime subtitle Indonesia dari OtakuDesu, Samehadaku, dan Anibiplay.">
-<meta name="theme-color" id="metaThemeColor" content="#08080a">
+<meta name="theme-color" id="metaThemeColor" content="#070b12">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,6 +14,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tailwind.css">
 </head>
 <body>
 <div id="topProgress" class="top-progress hidden" aria-hidden="true"><span></span></div>
@@ -21,7 +22,10 @@
 <header class="topbar" id="topbar">
   <div class="nav-shell">
     <a class="brand plain" href="#" onclick="navClick('home',loadHome);return false" aria-label="Beranda">
-      <span class="brand-text">NanoStream</span>
+      <span class="brand-icon" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+      </span>
+      <span class="brand-text">Nano<em>Stream</em></span>
     </a>
     <nav class="main-nav" aria-label="Navigasi utama">
       <a href="#" data-nav="home" class="active" onclick="navClick('home',loadHome);return false">Home</a>
@@ -116,7 +120,10 @@
   <div class="footer-inner">
     <div class="footer-left">
       <a class="brand small plain" href="#" onclick="navClick('home',loadHome);return false">
-        <span class="brand-text">Streaming Anime Sub Indo</span>
+        <span class="brand-icon" aria-hidden="true" style="width:24px;height:24px;border-radius:7px">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </span>
+        <span class="brand-text">Nano<em>Stream</em></span>
       </a>
       <p>Streaming anime multi-sumber subtitle Indonesia tanpa iklan mengganggu.</p>
     </div>

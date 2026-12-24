@@ -1,9 +1,10 @@
-const CACHE_SHELL='nanostream-shell-v50';
-const CACHE_DATA='nanostream-data-v50';
+const CACHE_SHELL='nanostream-shell-v52';
+const CACHE_DATA='nanostream-data-v52';
 const SHELL=[
   './',
   './index.html',
   './style.css',
+  './tailwind.css',
   './app.js',
   './comic.js',
   './drama.js',
