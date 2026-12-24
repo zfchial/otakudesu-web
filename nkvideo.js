@@ -20,7 +20,7 @@ function nkImg(url,title){
 }
 function nkCard(a){
   return `<article class="nk-card" data-slug="${esc(a.slug||'')}" onclick="loadNkDetail(this.dataset.slug)">
-    <div class="nk-poster">${nkImg(a.cover,a.title)}<span class="nk-badge">18+</span><span class="nk-play">&#9654;</span></div>
+    <div class="nk-poster">${nkImg(a.cover,a.title)}<span class="nk-badge">18+</span><span class="nk-play">${playIconSvg}</span></div>
     <div class="nk-card-body"><h3>${esc(a.title||'')}</h3><span>${esc(nkDate(a.date))}</span></div>
   </article>`;
 }
@@ -49,7 +49,7 @@ function nkHero(title,sub,q,active=''){
   return `<section class="nk-hero">
     <div class="nk-hero-bg" style="background-image:url('${esc(nkImgUrl(nkState.home[0]?.cover||''))}')"></div>
     <div class="nk-hero-inner"><span class="nk-kicker">KHUSUS ADMIN</span><h1>${esc(title)}</h1><p>${esc(sub)}</p>
-      <div class="nk-search"><span class="nk-search-ic">&#128269;</span><input id="nkSearchInput" type="search" value="${esc(q||'')}" placeholder="Cari judul video..." onkeydown="if(event.key==='Enter')nkSearchGo()"><button class="btn btn-primary" onclick="nkSearchGo()">Cari</button></div>
+      <div class="nk-search">${searchIconSvg}<input id="nkSearchInput" type="search" value="${esc(q||'')}" placeholder="Cari judul video..." onkeydown="if(event.key==='Enter')nkSearchGo()"><button class="btn btn-primary" onclick="nkSearchGo()">Cari</button></div>
       <div class="nk-cats">${nkCats(active)}</div>
     </div>
   </section>`;
@@ -218,7 +218,7 @@ async function loadNkDetail(slug){
           <div class="nk-sub">${esc(nkDate(a.date))} &middot; ${streams.length} server &middot; ${direct?'Tanpa iklan':'Player eksternal'}</div>
           <div class="nk-tags">${nkTagList(info)}</div>
           <div class="nk-meta">${info.slice(0,8).map(x=>`<div><span>${esc(x.key)}</span><b>${esc(x.value)}</b></div>`).join('')}</div>
-          <div class="nk-row"><button class="btn btn-primary" onclick="document.getElementById('nkPlayer').scrollIntoView({block:'center'});document.querySelector('.nk-srv')?.click()">&#9654; Tonton Sekarang</button><button class="btn btn-secondary" onclick="nkFavToggle(this)">${fav?'\u2605 Tersimpan':'\u2606 Simpan'}</button></div>
+          <div class="nk-row"><button class="btn btn-primary" onclick="document.getElementById('nkPlayer').scrollIntoView({block:'center'});document.querySelector('.nk-srv')?.click()">${playIconSvg} Tonton Sekarang</button><button class="btn btn-secondary" onclick="nkFavToggle(this)">${fav?'\u2605 Tersimpan':'\u2606 Simpan'}</button></div>
         </div>
       </section>
       <section class="nk-section" id="nkPlayer">
@@ -227,7 +227,7 @@ async function loadNkDetail(slug){
         <div class="nk-stage">
           <video id="nkVideo" class="nk-video hidden" controls playsinline preload="metadata" poster="${esc(nkImgUrl(a.cover))}"></video>
           <iframe id="nkFrame" class="nk-frame hidden" allowfullscreen="true" scrolling="no" frameborder="0" title="Player"></iframe>
-          <div id="nkIdle" class="nk-idle"><span>&#9654;</span><p>Pilih server untuk memutar</p></div>
+          <div id="nkIdle" class="nk-idle"><span>${playIconSvg}</span><p>Pilih server untuk memutar</p></div>
         </div>
         <div class="nk-tools"><a id="nkOpenTab" class="btn btn-secondary hidden" target="_blank" rel="noopener" href="#">Buka di Tab Baru</a><button class="btn btn-secondary hidden" id="nkCloseBtn" onclick="nkClosePlayer()">Tutup</button></div>
       </section>`);

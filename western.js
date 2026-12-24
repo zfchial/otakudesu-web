@@ -10,7 +10,7 @@ function westDate(s){
 }
 function westCard(m){
   return `<article class="nk-card" data-slug="${esc(m.slug||'')}" onclick="loadWestDetail(this.dataset.slug)">
-    <div class="nk-poster">${westImg(m.cover,m.title)}<span class="nk-badge">18+</span><span class="nk-play">&#9654;</span></div>
+    <div class="nk-poster">${westImg(m.cover,m.title)}<span class="nk-badge">18+</span><span class="nk-play">${playIconSvg}</span></div>
     <div class="nk-card-body"><h3>${esc(m.title||'')}</h3><span>${esc(westDate(m.date))}</span></div>
   </article>`;
 }
@@ -24,7 +24,7 @@ async function loadWestHome(page=1){
     if(stale(gen))return;
     const items=(d.data&&d.data.items)||[];
     setView(gen,`<section class="nk-hero"><div class="nk-kicker">FILM BARAT · SUB INDONESIA</div><h1>Film Amerika & Barat</h1><p>Hollywood dan film internasional dengan subtitle Indonesia</p>
-      <div class="nk-search"><span class="nk-search-ic">&#128269;</span><input id="westSearchInput" type="search" placeholder="Cari judul film..." onkeydown="if(event.key==='Enter')westSearchGo()"><button class="btn btn-primary" onclick="westSearchGo()">Cari</button></div></section>
+      <div class="nk-search">${searchIconSvg}<input id="westSearchInput" type="search" placeholder="Cari judul film..." onkeydown="if(event.key==='Enter')westSearchGo()"><button class="btn btn-primary" onclick="westSearchGo()">Cari</button></div></section>
       <section class="nk-section"><div class="nk-section-head"><h2>Film Terbaru</h2><span>${items.length} judul</span></div>${items.length?`<div class="nk-grid">${items.map(westCard).join('')}</div>`:'<div class="nk-empty">Belum ada film.</div>'}</section>
       <section class="nk-section"><div class="nk-pager"><button class="btn btn-secondary" ${page<=1?'disabled':''} onclick="loadWestHome(${Math.max(1,page-1)})">&#8592; Sebelumnya</button><span>${page}</span><button class="btn btn-secondary" ${d.data?.has_next?'':'disabled'} onclick="loadWestHome(${page+1})">Berikutnya &#8594;</button></div></section>`);
   }catch(e){if(!stale(gen))setView(gen,`<div class="nk-empty">${esc(e.message||'Gagal memuat film')}</div>`)}
@@ -43,7 +43,7 @@ async function loadWestSearch(q){
     if(stale(gen))return;
     const items=(d.data&&d.data.items)||[];
     setView(gen,`<section class="nk-hero"><div class="nk-kicker">PENCARIAN</div><h1>Hasil: ${esc(q)}</h1><p>${items.length} judul ditemukan</p>
-      <div class="nk-search"><span class="nk-search-ic">&#128269;</span><input id="westSearchInput" type="search" value="${esc(q)}" onkeydown="if(event.key==='Enter')westSearchGo()"><button class="btn btn-primary" onclick="westSearchGo()">Cari</button></div></section>
+      <div class="nk-search">${searchIconSvg}<input id="westSearchInput" type="search" value="${esc(q)}" onkeydown="if(event.key==='Enter')westSearchGo()"><button class="btn btn-primary" onclick="westSearchGo()">Cari</button></div></section>
       <section class="nk-section">${items.length?`<div class="nk-grid">${items.map(westCard).join('')}</div>`:'<div class="nk-empty">Tidak ada hasil.</div>'}</section>`);
   }catch(e){if(!stale(gen))setView(gen,`<div class="nk-empty">${esc(e.message||'Pencarian gagal')}</div>`)}
 }
@@ -62,12 +62,12 @@ async function loadWestDetail(slug){
         <div class="nk-detail-body"><span class="nk-kicker">FILM BARAT · SUB INDO</span><h1>${esc(m.title||'')}</h1>
           <div class="nk-tags">${((m.genres||[]).slice(0,6)).map(g=>`<span class="nk-tag">${esc(g)}</span>`).join('')}</div>
           <p class="ai-desc">${esc(m.description||'')}</p>
-          <div class="nk-row"><button class="btn btn-primary" ${westState.streams.length?'onclick="westPlay(0)"':'disabled'}>&#9654; ${westState.streams.length?'Tonton Film':'Video Belum Tersedia'}</button></div>
+          <div class="nk-row"><button class="btn btn-primary" ${westState.streams.length?'onclick="westPlay(0)"':'disabled'}>${playIconSvg} ${westState.streams.length?'Tonton Film':'Video Belum Tersedia'}</button></div>
         </div>
       </section>
       <section class="nk-section" id="westPlayer"><div class="nk-section-head"><h2>Pemutar</h2><span>Server video</span></div>
         <div class="nk-servers">${westState.streams.map((s,i)=>`<button class="nk-srv ${i===0?'active':''}" onclick="westPlay(${i})">${esc(s.label||'Video '+(i+1))}</button>`).join('')||'<div class="nk-empty">Video belum tersedia.</div>'}</div>
-        <div class="ai-stage" id="westStage"><iframe id="westFrame" src="" allowfullscreen="true" frameborder="0" title="Player"></iframe><div class="nk-idle"><span>&#9654;</span><p>Pilih server untuk memutar</p></div></div>
+        <div class="ai-stage" id="westStage"><iframe id="westFrame" src="" allowfullscreen="true" frameborder="0" title="Player"></iframe><div class="nk-idle"><span>${playIconSvg}</span><p>Pilih server untuk memutar</p></div></div>
         <div class="nk-tools"><a id="westTab" class="btn btn-secondary hidden" target="_blank" rel="noopener" href="#">Buka Video di Tab Baru</a></div>
       </section>`);
   }catch(e){if(!stale(gen))setView(gen,`<div class="nk-empty">${esc(e.message||'Gagal memuat detail')}</div>`)}

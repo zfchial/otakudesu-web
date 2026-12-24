@@ -5,7 +5,7 @@ function movieImg(url,title){
 }
 function movieCard(m){
   return `<article class="nk-card" data-slug="${esc(m.slug||'')}" onclick="loadMovieDetail(this.dataset.slug)">
-    <div class="nk-poster">${movieImg(m.cover,m.title)}<span class="nk-badge">${esc(m.year||'')}</span><span class="nk-play">&#9654;</span></div>
+    <div class="nk-poster">${movieImg(m.cover,m.title)}<span class="nk-badge">${esc(m.year||'')}</span><span class="nk-play">${playIconSvg}</span></div>
     <div class="nk-card-body"><h3>${esc(m.title||'')}</h3><span>${esc(m.country||'Film')}</span></div>
   </article>`;
 }
@@ -47,7 +47,7 @@ async function loadMovieDetail(slug){
           <div class="nk-tags">${(m.genres||[]).slice(0,6).map(g=>`<span class="nk-tag">${esc(g)}</span>`).join('')}</div>
           <p class="ai-desc">${esc(m.synopsis||'')}</p>
           <div class="nk-meta"><div><span> Judul Asli</span><b>${esc(m.original_title||'-')}</b></div><div><span>Status</span><b>${esc(m.airing_status||'Tersedia')}</b></div><div><span>Episode</span><b>${eps.length} file</b></div></div>
-          <div class="nk-row"><button class="btn btn-primary" onclick="loadMoviePlayer('${esc(slug)}',${eps[0]?.id||0})">&#9654; Tonton Film</button></div>
+          <div class="nk-row"><button class="btn btn-primary" onclick="loadMoviePlayer('${esc(slug)}',${eps[0]?.id||0})">${playIconSvg} Tonton Film</button></div>
         </div>
       </section>
       <section class="nk-section" id="moviePlayer"><div class="nk-section-head"><h2>Pemutar</h2><span>Pilih kualitas</span></div>

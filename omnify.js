@@ -82,14 +82,16 @@ function omCard(item) {
   const img = String(omPick(item, ['poster', 'cover', 'image', 'thumbnail', 'thumb', 'banner'])).trim();
   const ep = String(omPick(item, ['episode', 'latest_episode', 'current_episode', 'total_episodes', 'status'])).trim();
   const score = omPick(item, ['score', 'rating', 'skor']);
-  const sub = [omPick(item, ['type', 'format', 'day', 'release_day']), score ? `★ ${score}` : ''].filter(Boolean).join(' · ');
+  const subParts = [omPick(item, ['type', 'format', 'day', 'release_day'])].filter(Boolean).map(esc);
+  if (score) subParts.push(`${starIconSvg} ${esc(score)}`);
+  const subHtml = subParts.join(' · ');
   return `<article class="nk-card" tabindex="0" role="button" aria-label="${esc(title)}" data-id="${esc(id)}" onclick="loadOmnifyDetail(this.dataset.id)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadOmnifyDetail(this.dataset.id)}">
     <div class="nk-poster">
       ${img ? `<img src="${esc(img)}" alt="${esc(title)}" loading="lazy" decoding="async">` : '<div class="nk-noimg">No image</div>'}
       ${ep ? `<span class="nk-badge">${esc(ep)}</span>` : ''}
-      <span class="nk-play">&#9654;</span>
+      <span class="nk-play">${playIconSvg}</span>
     </div>
-    <div class="nk-card-body"><h3>${esc(title)}</h3><span>${esc(sub || 'Anime')}</span></div>
+    <div class="nk-card-body"><h3>${esc(title)}</h3><span>${subHtml || 'Anime'}</span></div>
   </article>`;
 }
 
@@ -101,15 +103,16 @@ function omKeyBox() {
   </div>`;
 }
 
-function omFallbackBar(msg = '') {
+function omFallbackBar(msg = '', retryCode = '') {
   return `<div class="nk-empty" style="text-align:center">
     ${msg ? `<p style="margin:0 0 12px">${esc(msg)}</p>` : ''}
+    ${retryCode ? `<div style="margin-bottom:12px"><button type="button" class="btn btn-primary" onclick="${retryCode}">Coba Lagi</button></div>` : ''}
     ${omKeyBox()}
     <p style="margin:18px 0 12px;color:var(--muted);font-size:12.5px">Atau beralih ke source cadangan:</p>
     <div class="kuro-pills" style="justify-content:center">
-      <button class="kuro-pill" onclick="navClick('home',loadHome)">OtakuDesu</button>
-      <button class="kuro-pill" onclick="navClick('samehadaku',loadSamehadakuHome)">Samehadaku</button>
-      <button class="kuro-pill" onclick="navClick('kuroanime',loadKuroHome)">KuroAnime</button>
+      <button type="button" class="kuro-pill" onclick="navClick('home',loadHome)">OtakuDesu</button>
+      <button type="button" class="kuro-pill" onclick="navClick('samehadaku',loadSamehadakuHome)">Samehadaku</button>
+      <button type="button" class="kuro-pill" onclick="navClick('kuroanime',loadKuroHome)">KuroAnime</button>
     </div>
   </div>`;
 }
@@ -148,7 +151,7 @@ async function loadOmnifyHome() {
   omDestroyHls();
   setActiveNav('omnify');
   const gen = view('loadOmnifyHome');
-  setView(gen, '<div class="nk-empty">Memuat katalog OmnifyAnime...</div>');
+  setView(gen, typeof skeletonCards === 'function' ? `${omSearchBar('', 'home')}<section class="nk-section">${skeletonCards(12, 'grid')}</section>` : '<div class="nk-empty">Memuat katalog OmnifyAnime...</div>');
   try {
     const [ongoing, latest, popular, completed] = await Promise.all([
       omFetch('/anime/ongoing?page=1&per_page=12'),
@@ -179,7 +182,7 @@ async function loadOmnifyHome() {
       </section>
     `);
   } catch (e) {
-    if (!stale(gen)) setView(gen, `${omSearchBar('', 'home')}${omFallbackBar(e.message || 'Gagal memuat OmnifyAnime')}`);
+    if (!stale(gen)) setView(gen, `${omSearchBar('', 'home')}${omFallbackBar(e.message || 'Gagal memuat OmnifyAnime', 'loadOmnifyHome()')}`);
   }
 }
 
@@ -187,7 +190,7 @@ async function loadOmnifyList(kind = 'ongoing', page = 1) {
   omDestroyHls();
   setActiveNav('omnify');
   const gen = view('loadOmnifyList', [kind, page]);
-  setView(gen, '<div class="nk-empty">Memuat daftar anime...</div>');
+  setView(gen, typeof skeletonCards === 'function' ? `${omSearchBar('', kind)}<section class="nk-section">${skeletonCards(12, 'grid')}</section>` : '<div class="nk-empty">Memuat daftar anime...</div>');
   try {
     const path = kind === 'popular'
       ? `/anime/popular?period=all&page=${page}&per_page=24`
@@ -213,7 +216,7 @@ async function loadOmnifyList(kind = 'ongoing', page = 1) {
     `);
     scrollTo(0, 0);
   } catch (e) {
-    if (!stale(gen)) setView(gen, `${omSearchBar('', kind)}${omFallbackBar(e.message)}`);
+    if (!stale(gen)) setView(gen, `${omSearchBar('', kind)}${omFallbackBar(e.message, `loadOmnifyList('${esc(kind)}',${page})`)}`);
   }
 }
 
@@ -277,7 +280,7 @@ async function loadOmnifySearch(q, page = 1) {
   omDestroyHls();
   setActiveNav('omnify');
   const gen = view('loadOmnifySearch', [q, page]);
-  setView(gen, '<div class="nk-empty">Mencari anime...</div>');
+  setView(gen, typeof skeletonCards === 'function' ? `${omSearchBar(q, '')}<section class="nk-section">${skeletonCards(12, 'grid')}</section>` : '<div class="nk-empty">Mencari anime...</div>');
   try {
     const d = await omFetch(`/anime/search?q=${encodeURIComponent(q)}&page=${page}&per_page=24`);
     if (stale(gen)) return;
@@ -297,7 +300,7 @@ async function loadOmnifySearch(q, page = 1) {
       </section>
     `);
   } catch (e) {
-    if (!stale(gen)) setView(gen, `${omSearchBar(q, '')}${omFallbackBar(e.message)}`);
+    if (!stale(gen)) setView(gen, `${omSearchBar(q, '')}${omFallbackBar(e.message, `loadOmnifySearch(${JSON.stringify(q).replace(/"/g, '&quot;')},${page})`)}`);
   }
 }
 
@@ -322,32 +325,38 @@ async function loadOmnifyDetail(id) {
     const genres = Array.isArray(rawGenres)
       ? rawGenres.map(g => typeof g === 'string' ? g : omPick(g, ['name', 'title', 'label'])).filter(Boolean)
       : String(rawGenres).split(',').map(x => x.trim()).filter(Boolean);
-    const meta = [omPick(info, ['type', 'format']), omPick(info, ['status']), omPick(info, ['year', 'release_year']), omPick(info, ['score', 'rating']) ? `★ ${omPick(info, ['score', 'rating'])}` : ''].filter(Boolean).join(' · ');
+    const metaParts = [omPick(info, ['type', 'format']), omPick(info, ['status']), omPick(info, ['year', 'release_year'])].filter(Boolean).map(esc);
+    const scoreVal = omPick(info, ['score', 'rating']);
+    if (scoreVal) metaParts.push(`${starIconSvg} ${esc(scoreVal)}`);
+    const metaHtml = metaParts.join(' · ');
 
     setView(gen, `
       <div class="nk-crumb"><button onclick="loadOmnifyHome()">&#8592; OmnifyAnime</button><span>/</span><span>Detail</span></div>
       <section class="nk-detail">
         <div class="nk-cover">${cover ? `<img src="${esc(cover)}" alt="${esc(title)}">` : '<div class="nk-noimg">No image</div>'}</div>
         <div class="nk-detail-body">
-          <span class="nk-kicker">${esc(meta || 'OMNIFYANIME')}</span>
+          <span class="nk-kicker">${metaHtml || 'OMNIFYANIME'}</span>
           <h1>${esc(title)}</h1>
           <div class="nk-tags">${genres.slice(0, 8).map(g => `<span class="nk-tag">${esc(g)}</span>`).join('')}</div>
           <p class="ai-desc">${esc(desc)}</p>
-          ${eps.length ? `<div class="nk-row"><button class="btn btn-primary" data-ep="${esc(omPick(eps[0], ['id', 'slug', 'episode_id', 'url']))}" onclick="loadOmnifyWatch(this.dataset.ep)">&#9654; Tonton Sekarang</button></div>` : ''}
+          ${eps.length ? `<div class="nk-row"><button class="btn btn-primary" data-ep="${esc(omPick(eps[0], ['id', 'slug', 'episode_id', 'url']))}" onclick="loadOmnifyWatch(this.dataset.ep)">${playIconSvg} Tonton Sekarang</button></div>` : ''}
         </div>
       </section>
       <section class="nk-section">
         <div class="nk-section-head"><h2>Daftar Episode</h2><span>${eps.length} episode</span></div>
         ${eps.length
-          ? `<div class="kuro-eps">${eps.map((ep, idx) => {
-              const epId = omPick(ep, ['id', 'slug', 'episode_id', 'url']);
-              const num = omPick(ep, ['number', 'episode', 'ep'], idx + 1);
-              const epTitle = omPick(ep, ['title', 'name'], `Episode ${num}`);
-              return `<button class="kuro-ep" data-ep="${esc(epId)}" onclick="loadOmnifyWatch(this.dataset.ep)"><b>EP ${esc(num)}</b><span>${esc(epTitle)}</span></button>`;
-            }).join('')}</div>`
+          ? `${typeof episodeToolsHtml === 'function' ? episodeToolsHtml('detailEps', eps.length, 'asc') : ''}<div class="kuro-eps" id="detailEps"></div>`
           : '<div class="nk-empty">Belum ada episode tersedia.</div>'}
       </section>
     `);
+    if (eps.length && typeof epRegister === 'function') {
+      epRegister('detailEps', eps, (ep, idx) => {
+        const epId = omPick(ep, ['id', 'slug', 'episode_id', 'url']);
+        const num = omPick(ep, ['number', 'episode', 'ep'], idx + 1);
+        const epTitle = omPick(ep, ['title', 'name'], `Episode ${num}`);
+        return `<button type="button" class="kuro-ep" data-ep="${esc(epId)}" onclick="loadOmnifyWatch(this.dataset.ep)"><b>EP ${esc(num)}</b><span>${esc(epTitle)}</span></button>`;
+      }, 'asc');
+    }
     scrollTo(0, 0);
   } catch (e) {
     if (!stale(gen)) setView(gen, omFallbackBar(e.message));
@@ -406,7 +415,7 @@ async function loadOmnifyWatch(epId) {
           <div class="ai-stage kuro-stage" id="omStage">
             <video id="omVideo" controls playsinline class="hidden"></video>
             <iframe id="omFrame" src="" allowfullscreen="true" frameborder="0" title="OmnifyAnime Player" class="hidden"></iframe>
-            <div class="nk-idle" id="omIdle"><span>&#9654;</span><p>Pilih server untuk memutar</p></div>
+            <div class="nk-idle" id="omIdle"><span>${playIconSvg}</span><p>Pilih server untuk memutar</p></div>
           </div>
           ${watchToolbarHtml({
             title,
@@ -427,8 +436,9 @@ async function loadOmnifyWatch(epId) {
         ${watchSideHtml(sideEps, epId, 'omnify')}
       </div>
     `);
-    const activeEl = document.querySelector('#watchEpList [aria-current="true"]');
-    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+    if (sideEps.length && typeof epRegister === 'function') {
+      epRegister('watchEpList', sideEps, (x, i) => watchEpItemSingle(x, i, epId, 'omnify'), 'asc');
+    }
     scrollTo(0, 0);
     if (streams.length) omPlay(0);
   } catch (e) {

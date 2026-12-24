@@ -113,7 +113,7 @@ async function kuroDiscover({ page = 1, perPage = 24, sort = 'TRENDING_DESC', st
 function kuroCard(m) {
   const title = kuroTitle(m);
   const cover = m?.coverImage?.extraLarge || m?.coverImage?.large || '';
-  const score = m?.averageScore ? `★ ${(m.averageScore / 10).toFixed(1)}` : '';
+  const scoreHtml = m?.averageScore ? `${starIconSvg} ${esc((m.averageScore / 10).toFixed(1))}` : '';
   const ep = m?.nextAiringEpisode
     ? `Ep ${Math.max(1, m.nextAiringEpisode.episode - 1)}`
     : m?.episodes ? `${m.episodes} Ep` : (m?.format || 'ANIME');
@@ -121,9 +121,9 @@ function kuroCard(m) {
     <div class="nk-poster">
       ${cover ? `<img src="${esc(cover)}" alt="${esc(title)}" loading="lazy" decoding="async">` : '<div class="nk-noimg">No image</div>'}
       <span class="nk-badge">${esc(ep)}</span>
-      <span class="nk-play">&#9654;</span>
+      <span class="nk-play">${playIconSvg}</span>
     </div>
-    <div class="nk-card-body"><h3>${esc(title)}</h3><span>${esc([m?.seasonYear, score].filter(Boolean).join(' · ') || m?.format || '')}</span></div>
+    <div class="nk-card-body"><h3>${esc(title)}</h3><span>${[m?.seasonYear ? esc(m.seasonYear) : '', scoreHtml].filter(Boolean).join(' · ') || esc(m?.format || '')}</span></div>
   </article>`;
 }
 
@@ -154,7 +154,7 @@ async function loadKuroHome() {
   kuroState.pollAbort++;
   setActiveNav('kuroanime');
   const gen = view('loadKuroHome');
-  setView(gen, '<div class="nk-empty">Memuat katalog KuroAnime...</div>');
+  setView(gen, typeof skeletonCards === 'function' ? `${kuroSearchBar('', 'trending')}<section class="nk-section">${skeletonCards(12, 'grid')}</section>` : '<div class="nk-empty">Memuat katalog KuroAnime...</div>');
   try {
     const [trending, airing, popular] = await Promise.all([
       kuroDiscover({ page: 1, perPage: 12, sort: 'TRENDING_DESC' }),
@@ -182,7 +182,7 @@ async function loadKuroHome() {
       </section>
     `);
   } catch (e) {
-    if (!stale(gen)) setView(gen, `<div class="nk-empty">${esc(e.message || 'Gagal memuat KuroAnime')}</div>`);
+    if (!stale(gen)) setView(gen, typeof errorStateHtml === 'function' ? `${kuroSearchBar('', 'trending')}${errorStateHtml(e.message || 'Gagal memuat KuroAnime', 'loadKuroHome()', true)}` : `<div class="nk-empty">${esc(e.message || 'Gagal memuat KuroAnime')}</div>`);
   }
 }
 
@@ -191,7 +191,7 @@ async function loadKuroBrowse(kind = 'trending', page = 1) {
   kuroState.pollAbort++;
   setActiveNav('kuroanime');
   const gen = view('loadKuroBrowse', [kind, page]);
-  setView(gen, '<div class="nk-empty">Memuat daftar anime...</div>');
+  setView(gen, typeof skeletonCards === 'function' ? `${kuroSearchBar('', kind)}<section class="nk-section">${skeletonCards(12, 'grid')}</section>` : '<div class="nk-empty">Memuat daftar anime...</div>');
   try {
     let filter = { page, perPage: 24 };
     let title = 'Anime';
@@ -223,7 +223,7 @@ async function loadKuroBrowse(kind = 'trending', page = 1) {
     `);
     scrollTo(0, 0);
   } catch (e) {
-    if (!stale(gen)) setView(gen, `<div class="nk-empty">${esc(e.message || 'Gagal memuat daftar')}</div>`);
+    if (!stale(gen)) setView(gen, typeof errorStateHtml === 'function' ? `${kuroSearchBar('', kind)}${errorStateHtml(e.message || 'Gagal memuat daftar', `loadKuroBrowse('${esc(kind)}',${page})`, true)}` : `<div class="nk-empty">${esc(e.message || 'Gagal memuat daftar')}</div>`);
   }
 }
 
@@ -232,7 +232,7 @@ async function loadKuroSearch(q, page = 1) {
   kuroState.pollAbort++;
   setActiveNav('kuroanime');
   const gen = view('loadKuroSearch', [q, page]);
-  setView(gen, '<div class="nk-empty">Mencari di AniList...</div>');
+  setView(gen, typeof skeletonCards === 'function' ? `${kuroSearchBar(q, '')}<section class="nk-section">${skeletonCards(12, 'grid')}</section>` : '<div class="nk-empty">Mencari di AniList...</div>');
   try {
     const { items, hasNext } = await kuroDiscover({ search: q, sort: 'SEARCH_MATCH', page, perPage: 24 });
     if (stale(gen)) return;
@@ -251,7 +251,7 @@ async function loadKuroSearch(q, page = 1) {
       </section>
     `);
   } catch (e) {
-    if (!stale(gen)) setView(gen, `<div class="nk-empty">${esc(e.message || 'Pencarian gagal')}</div>`);
+    if (!stale(gen)) setView(gen, typeof errorStateHtml === 'function' ? `${kuroSearchBar(q, '')}${errorStateHtml(e.message || 'Pencarian gagal', `loadKuroSearch(${JSON.stringify(q).replace(/"/g, '&quot;')},${page})`, true)}` : `<div class="nk-empty">${esc(e.message || 'Pencarian gagal')}</div>`);
   }
 }
 
@@ -292,29 +292,34 @@ async function loadKuroDetail(id) {
     const cover = m.coverImage?.extraLarge || m.coverImage?.large || '';
     const desc = kuroCleanDesc(m.description);
     const studio = (m.studios?.nodes || []).map(n => n.name).join(', ');
-    const meta = [m.format, m.status, m.seasonYear, m.averageScore ? `★ ${(m.averageScore / 10).toFixed(1)}` : '', studio].filter(Boolean).join(' · ');
+    const metaParts = [m.format, m.status, m.seasonYear, studio].filter(Boolean).map(esc);
+    if (m.averageScore) metaParts.push(`${starIconSvg} ${esc((m.averageScore / 10).toFixed(1))}`);
+    const metaHtml = metaParts.join(' · ');
 
     setView(gen, `
       <div class="nk-crumb"><button onclick="loadKuroHome()">&#8592; KuroAnime</button><span>/</span><span>Detail</span></div>
       <section class="nk-detail">
         <div class="nk-cover">${cover ? `<img src="${esc(cover)}" alt="${esc(title)}">` : '<div class="nk-noimg">No image</div>'}</div>
         <div class="nk-detail-body">
-          <span class="nk-kicker">${esc(meta || 'KUROANIME')}</span>
+          <span class="nk-kicker">${metaHtml || 'KUROANIME'}</span>
           <h1>${esc(title)}</h1>
           <div class="nk-tags">${(m.genres || []).slice(0, 6).map(g => `<span class="nk-tag">${esc(g)}</span>`).join('')}</div>
           <p class="ai-desc">${esc(desc || 'Sinopsis belum tersedia.')}</p>
           <div class="nk-row">
-            ${epList.length ? `<button class="btn btn-primary" onclick="loadKuroWatch(${m.id},1)">&#9654; Tonton Episode 1</button>` : '<button class="btn btn-secondary" disabled>Belum Tayang</button>'}
+            ${epList.length ? `<button class="btn btn-primary" onclick="loadKuroWatch(${m.id},1)">${playIconSvg} Tonton Episode 1</button>` : '<button class="btn btn-secondary" disabled>Belum Tayang</button>'}
           </div>
         </div>
       </section>
       <section class="nk-section">
         <div class="nk-section-head"><h2>Daftar Episode</h2><span>${epList.length} episode</span></div>
         ${epList.length
-          ? `<div class="kuro-eps">${epList.map(ep => `<button class="kuro-ep" onclick="loadKuroWatch(${m.id},${ep.number})"><b>EP ${ep.number}</b><span>${esc(ep.title)}</span></button>`).join('')}</div>`
+          ? `${typeof episodeToolsHtml === 'function' ? episodeToolsHtml('detailEps', epList.length, 'asc') : ''}<div class="kuro-eps" id="detailEps"></div>`
           : '<div class="nk-empty">Belum ada episode tersedia.</div>'}
       </section>
     `);
+    if (epList.length && typeof epRegister === 'function') {
+      epRegister('detailEps', epList, ep => `<button type="button" class="kuro-ep" onclick="loadKuroWatch(${m.id},${ep.number})"><b>EP ${ep.number}</b><span>${esc(ep.title)}</span></button>`, 'asc');
+    }
     scrollTo(0, 0);
   } catch (e) {
     if (!stale(gen)) setView(gen, `<div class="nk-empty">${esc(e.message || 'Gagal memuat detail')}</div>`);
@@ -371,7 +376,7 @@ async function loadKuroWatch(anilistId, ep = 1) {
           <div class="ai-stage kuro-stage" id="kuroStage">
             <video id="kuroVideo" controls playsinline crossorigin="anonymous" class="hidden"></video>
             <iframe id="kuroFrame" src="" allowfullscreen="true" frameborder="0" title="KuroAnime Player" class="hidden"></iframe>
-            <div class="nk-idle" id="kuroIdle"><span>&#9654;</span><p>Mengambil daftar server stream...</p></div>
+            <div class="nk-idle" id="kuroIdle"><span>${playIconSvg}</span><p>Mengambil daftar server stream...</p></div>
           </div>
           ${watchToolbarHtml({
             title: `${title} (Ep ${ep})`,
@@ -389,8 +394,9 @@ async function loadKuroWatch(anilistId, ep = 1) {
         ${watchSideHtml(sideItems, ep, 'kuro')}
       </div>
     `);
-    const activeEl = document.querySelector('#watchEpList [aria-current="true"]');
-    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
+    if (sideItems.length && typeof epRegister === 'function') {
+      epRegister('watchEpList', sideItems, (x, i) => watchEpItemSingle(x, i, ep, 'kuro'), 'asc');
+    }
     scrollTo(0, 0);
 
     const titles = kuroTitles(m);

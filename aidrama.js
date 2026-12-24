@@ -5,7 +5,7 @@ function aiImg(url,title){
 }
 function aiCard(a){
   return `<article class="ai-card" data-slug="${esc(a.slug||'')}" onclick="loadAiDetail(this.dataset.slug)">
-    <div class="ai-poster">${aiImg(a.cover,a.title)}<span class="ai-play">&#9654;</span></div>
+    <div class="ai-poster">${aiImg(a.cover,a.title)}<span class="ai-play">${playIconSvg}</span></div>
     <div class="ai-card-body"><h3>${esc(a.title||'')}</h3><p>${esc((a.description||'').slice(0,90))}</p></div>
   </article>`;
 }
@@ -15,7 +15,7 @@ function aiLocked(gen){
 async function loadAiHome(page=1){
   const gen=view('loadAiHome',[page]);
   setActiveNav('aidrama');
-  setView(gen,'<div class="nk-empty">Memuat katalog...</div>');
+  setView(gen, typeof skeletonCards === 'function' ? `<section class="nk-section">${skeletonCards(12, 'grid')}</section>` : '<div class="nk-empty">Memuat katalog...</div>');
   try{
     const d=await api(`/aidrama/home?page=${page}&limit=18`);
     if(stale(gen))return;
@@ -24,14 +24,14 @@ async function loadAiHome(page=1){
     setView(gen,`<section class="ai-hero">
       <div class="nk-kicker">TRENDING · DRAMA AI</div>
       <h1>Drama AI China</h1><p>Serial pendek AI yang lagi ramai · subtitle Indonesia</p>
-      <div class="nk-search"><span class="nk-search-ic">&#128269;</span><input id="aiSearchInput" type="search" placeholder="Cari judul drama AI..." onkeydown="if(event.key==='Enter')aiSearchGo()"><button class="btn btn-primary" onclick="aiSearchGo()">Cari</button></div>
+      <div class="nk-search">${searchIconSvg}<input id="aiSearchInput" type="search" placeholder="Cari judul drama AI..." onkeydown="if(event.key==='Enter')aiSearchGo()"><button class="btn btn-primary" onclick="aiSearchGo()">Cari</button></div>
     </section>
     <section class="nk-section"><div class="nk-section-head"><h2>Sedang Trending</h2><span>Populer saat ini</span></div>
       <div class="ai-hot">${hot.map((h,i)=>`<button class="ai-hot-item" onclick="aiHotOpen('${esc(h.slug)}')"><span>${i+1}</span><b>${esc(h.name||'')}</b></button>`).join('')||'<div class="nk-empty">Belum ada data trending.</div>'}</div>
     </section>
     <section class="nk-section"><div class="nk-section-head"><h2>Episode Baru</h2><span>${items.length} judul</span></div>${items.length?`<div class="nk-grid">${items.map(aiCard).join('')}</div>`:'<div class="nk-empty">Tidak ada judul.</div>'}</section>
     <section class="nk-section"><div class="nk-pager"><button class="btn btn-secondary" ${page<=1?'disabled':''} onclick="loadAiHome(${Math.max(1,page-1)})">&#8592; Sebelumnya</button><span>${page}</span><button class="btn btn-secondary" ${items.length<18?'disabled':''} onclick="loadAiHome(${page+1})">Berikutnya &#8594;</button></div></section>`);
-  }catch(e){if(!stale(gen))setView(gen,`<div class="nk-empty">${esc(e.message||'Gagal memuat katalog')}</div>`)}
+  }catch(e){if(!stale(gen))setView(gen, typeof errorStateHtml === 'function' ? errorStateHtml(e.message||'Gagal memuat katalog',`loadAiHome(${page})`,false) : `<div class="nk-empty">${esc(e.message||'Gagal memuat katalog')}</div>`)}
 }
 function aiSearchGo(){
   const q=document.getElementById('aiSearchInput')?.value.trim();
@@ -57,7 +57,7 @@ async function loadAiSearch(q,page=1){
     if(stale(gen))return;
     const items=(d.data&&d.data.items)||[];
     setView(gen,`<section class="ai-hero"><div class="nk-kicker">PENCARIAN</div><h1>Hasil: ${esc(q)}</h1><p>${items.length} judul ditemukan</p>
-      <div class="nk-search"><span class="nk-search-ic">&#128269;</span><input id="aiSearchInput" type="search" value="${esc(q)}" onkeydown="if(event.key==='Enter')aiSearchGo()"><button class="btn btn-primary" onclick="aiSearchGo()">Cari</button></div></section>
+      <div class="nk-search">${searchIconSvg}<input id="aiSearchInput" type="search" value="${esc(q)}" onkeydown="if(event.key==='Enter')aiSearchGo()"><button class="btn btn-primary" onclick="aiSearchGo()">Cari</button></div></section>
       <section class="nk-section">${items.length?`<div class="nk-grid">${items.map(aiCard).join('')}</div>`:'<div class="nk-empty">Tidak ada hasil.</div>'}</section>`);
   }catch(e){if(!stale(gen))setView(gen,`<div class="nk-empty">${esc(e.message||'Pencarian gagal')}</div>`)}
 }
@@ -88,14 +88,14 @@ async function loadAiDetail(slug,preset){
         <div class="nk-detail-body"><span class="nk-kicker">DRAMA AI</span><h1>${esc(a.title||'')}</h1>
           <div class="nk-sub">${eps.length} episode &middot; drama pendek AI</div>
           <p class="ai-desc">${esc(a.description||'')}</p>
-          <div class="nk-row"><button class="btn btn-primary" onclick="loadAiPlayer('${esc(slug)}',${eps[0]?.n||1})">&#9654; Tonton Episode 1</button></div>
+          <div class="nk-row"><button class="btn btn-primary" onclick="loadAiPlayer('${esc(slug)}',${eps[0]?.n||1})">${playIconSvg} Tonton Episode 1</button></div>
         </div>
       </section>
       <section class="nk-section"><div class="nk-section-head"><h2>Daftar Episode</h2><span>${eps.length} episode</span></div>
-        <div class="ai-eps">${eps.map(e=>{const p=aiProgress(slug,e.n);return `<button class="ai-ep ${p&&p.dur&&p.time/p.dur>.9?'done':''}" onclick="loadAiPlayer('${esc(slug)}',${e.n})">${e.n}${p&&p.dur&&p.time/p.dur<.9?' <small>&#9654;</small>':''}</button>`}).join('')}</div>
+        <div class="ai-eps">${eps.map(e=>{const p=aiProgress(slug,e.n);return `<button class="ai-ep ${p&&p.dur&&p.time/p.dur>.9?'done':''}" onclick="loadAiPlayer('${esc(slug)}',${e.n})">${e.n}${p&&p.dur&&p.time/p.dur<.9?` <small>${playIconSvg}</small>`:''}</button>`}).join('')}</div>
       </section>
       <section class="nk-section" id="aiPlayer"><div class="nk-section-head"><h2 id="aiPlayerTitle">Player</h2><span id="aiPlayerInfo">Pilih episode</span></div>
-        <div class="ai-stage" id="aiPlayerStage"><iframe id="aiFrame" src="" allowfullscreen="true" frameborder="0" title="Player"></iframe><div class="nk-idle"><span>&#9654;</span><p>Pilih episode untuk mulai menonton</p></div></div>
+        <div class="ai-stage" id="aiPlayerStage"><iframe id="aiFrame" src="" allowfullscreen="true" frameborder="0" title="Player"></iframe><div class="nk-idle"><span>${playIconSvg}</span><p>Pilih episode untuk mulai menonton</p></div></div>
         <div class="nk-tools"><a id="aiOpenTab" class="btn btn-secondary hidden" target="_blank" rel="noopener" href="#">Buka Video di Tab Baru</a><button class="btn btn-secondary" id="aiPrev" onclick="aiStep(-1)">&#8592; Episode sebelumnya</button><button class="btn btn-secondary" id="aiNext" onclick="aiStep(1)">Episode berikutnya &#8594;</button></div>
         <div class="nk-servers" id="aiStreams"></div>
       </section>`);

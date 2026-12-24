@@ -7,18 +7,22 @@ let firstView=true;
 let renderGen=0;
 let deferredInstallPrompt=null;
 let authToken=localStorage.getItem('nanostream-token')||'';
-let activeSearchSource='otakudesu';
+let activeSearchSource=localStorage.getItem('nanostream-search-src')||'otakudesu';
 let comicMode=false;
 let dramaMode=false;
 let scheduleDaysCache=[];
 let currentEpisodeList=[];
 let currentSamehadakuEpisodes=[];
+let currentAnimeImage='';
 let watchTheater=localStorage.getItem('nanostream-theater')==='1';
 let watchSideCollapsed=false;
+const LOCAL_HISTORY_KEY='nanostream-local-history';
 
 const fallback='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 4"><rect width="3" height="4" fill="#18181b"/></svg>');
-const playIconSvg='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
-const chevronSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
+const playIconSvg='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
+const chevronSvg='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+const searchIconSvg='<svg class="nk-search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+const starIconSvg='<svg class="ic-star" width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
 
 function esc(s){
   const d=document.createElement('div');
@@ -58,6 +62,49 @@ function showToast(msg,actionLabel,actionFn){
   }
 }
 
+function closeNavMenus(restoreFocus=false){
+  let lastTrigger=null;
+  document.querySelectorAll('.nav-dd').forEach(dd=>{
+    const menu=dd.querySelector('.nav-dd-menu');
+    const btn=dd.querySelector('.nav-dd-btn');
+    if(menu&&!menu.classList.contains('hidden'))lastTrigger=btn;
+    menu?.classList.add('hidden');
+    btn?.setAttribute('aria-expanded','false');
+  });
+  if(restoreFocus&&lastTrigger)lastTrigger.focus();
+}
+
+function toggleNavMenu(name,btn){
+  const dd=document.querySelector(`.nav-dd[data-dd="${name}"]`);
+  const menu=dd?.querySelector('.nav-dd-menu');
+  if(!menu)return;
+  const opening=menu.classList.contains('hidden');
+  closeNavMenus();
+  if(opening){
+    menu.classList.remove('hidden');
+    btn?.setAttribute('aria-expanded','true');
+  }
+}
+
+document.addEventListener('click',e=>{
+  if(!e.target.closest?.('.nav-dd'))closeNavMenus();
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    closeNavMenus(true);
+    closeSearchSheet();
+    return;
+  }
+  if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    const t=e.target;
+    if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+    e.preventDefault();
+    if(window.innerWidth<=820)openSearchSheet();
+    else document.getElementById('searchInput')?.focus();
+  }
+});
+
 function setActiveNav(key){
   document.querySelectorAll('[data-nav]').forEach(a=>{
     a.classList.toggle('active',a.dataset.nav===key);
@@ -68,9 +115,14 @@ function setActiveNav(key){
   document.querySelectorAll('[data-bnav]').forEach(b=>{
     b.classList.toggle('active',b.dataset.bnav===key);
   });
+  const animeKeys=new Set(['omnify','ongoing','complete','genres','samehadaku','kuroanime','anibi']);
+  const dramaKeys=new Set(['drama','aidrama','western','nkvideo']);
+  document.querySelector('[data-nav-group="anime"]')?.classList.toggle('active',animeKeys.has(key));
+  document.querySelector('[data-nav-group="drama"]')?.classList.toggle('active',dramaKeys.has(key));
 }
 
 function navClick(key,fn){
+  closeNavMenus();
   closeSearchSheet();
   comicMode=key==='comic';
   dramaMode=key==='drama';
@@ -81,6 +133,7 @@ function navClick(key,fn){
 
 function syncSearchSource(src){
   activeSearchSource=src||'otakudesu';
+  try{localStorage.setItem('nanostream-search-src',activeSearchSource);}catch(e){}
   const sel=document.getElementById('searchSource');
   if(sel&&sel.value!==activeSearchSource)sel.value=activeSearchSource;
   document.querySelectorAll('[data-src]').forEach(b=>{
@@ -98,7 +151,7 @@ function applyAnibiAvailability(ok){
   const opt=document.querySelector('#searchSource option[value="anibi"]');
   if(opt)opt.hidden=!anibiAvailable;
   const fs=document.getElementById('footerSources');
-  if(fs)fs.textContent=anibiAvailable?'OtakuDesu · Samehadaku · Anibiplay':'OtakuDesu · Samehadaku';
+  if(fs)fs.textContent=anibiAvailable?'Omnify · OtakuDesu · Samehadaku · KuroAnime · Anibiplay':'Omnify · OtakuDesu · Samehadaku · KuroAnime';
   if(!anibiAvailable&&activeSearchSource==='anibi')syncSearchSource('otakudesu');
 }
 
@@ -122,6 +175,15 @@ function openSearchSheet(){
   if(inp)setTimeout(()=>inp.focus(),40);
 }
 
+function routeAnimeSearch(q,src){
+  if(!q)return;
+  if(src==='omnify'&&typeof loadOmnifySearch==='function')return loadOmnifySearch(q,1);
+  if(src==='kuroanime'&&typeof loadKuroSearch==='function')return loadKuroSearch(q,1);
+  if(src==='samehadaku')return shSearch(q);
+  if(src==='anibi')return anibiSearch(q);
+  return doSearch(q);
+}
+
 function quickSearch(q){
   const inp=document.getElementById('mobileSearchInput');
   if(inp)inp.value=q;
@@ -129,9 +191,7 @@ function quickSearch(q){
   if(desk)desk.value=q;
   closeSearchSheet();
   setActiveNav('');
-  if(activeSearchSource==='samehadaku')return shSearch(q);
-  if(activeSearchSource==='anibi')return anibiSearch(q);
-  return doSearch(q);
+  return routeAnimeSearch(q,activeSearchSource);
 }
 
 function closeSearchSheet(restoreKey='home'){
@@ -152,9 +212,7 @@ function mobileSearchGo(){
   if(comicMode)return loadComicSearch(q);
   if(dramaMode)return loadDramaSearch(q);
   setActiveNav('');
-  if(activeSearchSource==='samehadaku')return shSearch(q);
-  if(activeSearchSource==='anibi')return anibiSearch(q);
-  return doSearch(q);
+  return routeAnimeSearch(q,activeSearchSource);
 }
 
 function viewUrl(name,args){
@@ -547,8 +605,83 @@ let watchAcc=0;
 let watchSent=0;
 let watchTimer=null;
 
+function readLocalHistory(){
+  try{
+    const raw=localStorage.getItem(LOCAL_HISTORY_KEY);
+    const list=raw?JSON.parse(raw):[];
+    return Array.isArray(list)?list:[];
+  }catch(e){
+    return [];
+  }
+}
+
+function writeLocalHistory(entry){
+  if(!entry||!entry.episode_url)return;
+  try{
+    const list=readLocalHistory().filter(x=>x.episode_url!==entry.episode_url);
+    const prev=readLocalHistory().find(x=>x.episode_url===entry.episode_url)||{};
+    const merged={
+      ...prev,
+      ...entry,
+      image:entry.image||prev.image||'',
+      position_seconds:Number(entry.position_seconds||prev.position_seconds||0),
+      duration_seconds:entry.duration_seconds??prev.duration_seconds??null,
+      updated_at:new Date().toISOString()
+    };
+    list.unshift(merged);
+    localStorage.setItem(LOCAL_HISTORY_KEY,JSON.stringify(list.slice(0,12)));
+  }catch(e){}
+}
+
+async function getContinueWatching(){
+  const local=readLocalHistory();
+  if(!authToken)return local.slice(0,10);
+  try{
+    const d=await authApi('/history');
+    const remote=Array.isArray(d?.data)?d.data:[];
+    const map=new Map();
+    for(const item of [...remote,...local]){
+      if(!item?.episode_url)continue;
+      if(!map.has(item.episode_url))map.set(item.episode_url,item);
+      else{
+        const existing=map.get(item.episode_url);
+        if(!existing.image&&item.image)existing.image=item.image;
+      }
+    }
+    return [...map.values()].slice(0,10);
+  }catch(e){
+    return local.slice(0,10);
+  }
+}
+
+function continueRailHtml(items){
+  if(!items||!items.length)return '';
+  const cards=items.map(x=>{
+    const epUrl=x.episode_url||'';
+    const isSh=x.source==='samehadaku'||/samehadaku/i.test(epUrl);
+    const handler=isSh?'loadSamehadakuEpisode':'loadEpisode';
+    const pos=Number(x.position_seconds||0);
+    const dur=Number(x.duration_seconds||0);
+    const pct=dur>0?Math.min(100,Math.max(4,Math.round((pos/dur)*100))):0;
+    const title=cleanTitle(x.title||x.episode||'Anime');
+    const sub=x.episode?cleanTitle(x.episode):(pos>0?formatTime(pos):'Episode terakhir');
+    const meta=dur>0?`${formatTime(pos)} / ${formatTime(dur)}`:(pos>0?formatTime(pos):'Lanjutkan');
+    return `<button type="button" class="continue-card" data-url="${esc(epUrl)}" onclick="${handler}(this.dataset.url)">
+      <div class="continue-body">
+        <strong>${esc(title)}</strong>
+        <span>${esc(sub)}</span>
+        <small>${esc(meta)}</small>
+      </div>
+      ${pct?`<div class="continue-progress" aria-label="${pct}% ditonton"><span style="width:${pct}%"></span></div>`:''}
+    </button>`;
+  }).join('');
+  return `<section class="section">${head('Lanjutkan Menonton','Terakhir kamu tonton',authToken?"navClick('history',loadHistory)":'')}<div class="continue-rail">${cards}</div></section>`;
+}
+
 async function saveHistory(data){
-  if(!authToken||!data||!data.episode_url)return;
+  if(!data||!data.episode_url)return;
+  writeLocalHistory(data);
+  if(!authToken)return;
   try{await authApi('/history','POST',data)}catch{}
 }
 
@@ -682,10 +815,10 @@ function head(title,sub='',more=''){
 
 function cardMeta(a,type){
   if(type==='complete'){
-    return `<span class="rating">&#9733; ${esc(a.rating||a.info||'-')}</span>`+(a.date||a.type?` &middot; ${esc(a.date||a.type)}`:'');
+    return `<span class="rating">${starIconSvg} ${esc(a.rating||a.info||'-')}</span>`+(a.date||a.type?` &middot; ${esc(a.date||a.type)}`:'');
   }
   const parts=[a.day,a.date,a.type].filter(Boolean);
-  return parts.length?esc(parts.join(' · ')):`<span class="rating">&#9733; ${esc(a.rating||a.info||'-')}</span>`;
+  return parts.length?esc(parts.join(' · ')):`<span class="rating">${starIconSvg} ${esc(a.rating||a.info||'-')}</span>`;
 }
 
 function card(a,type='ongoing',kind='otakudesu',rankNum=0){
@@ -716,11 +849,35 @@ function grid(items,type,kind='otakudesu'){
   return items?.length?`<div class="grid">${items.map(a=>card(a,type,kind)).join('')}</div>`:'<div class="empty">Belum ada anime untuk ditampilkan.</div>';
 }
 
+function skeletonCards(n=12,mode='grid'){
+  const cls=mode==='rail'?'rail':'grid';
+  const items=Array.from({length:n},()=>'<div class="skel-card" aria-hidden="true"><div class="skel-poster"></div><div class="skel-line"></div><div class="skel-line short"></div></div>').join('');
+  return `<div class="${cls} skel-wrap" aria-busy="true" aria-label="Memuat katalog">${items}</div>`;
+}
+
+function errorStateHtml(msg,retryCode='',showFallbacks=false){
+  return `<div class="error-box" role="alert">
+    <p>${esc(msg||'Gagal memuat data.')}</p>
+    <div class="error-actions">
+      ${retryCode?`<button type="button" class="btn btn-primary" onclick="${retryCode}">Coba Lagi</button>`:''}
+      ${showFallbacks?`<button type="button" class="btn btn-secondary" onclick="navClick('omnify',loadOmnifyHome)">Omnify</button>
+      <button type="button" class="btn btn-secondary" onclick="navClick('home',loadHome)">OtakuDesu</button>
+      <button type="button" class="btn btn-secondary" onclick="navClick('samehadaku',loadSamehadakuHome)">Samehadaku</button>
+      <button type="button" class="btn btn-secondary" onclick="navClick('kuroanime',loadKuroHome)">KuroAnime</button>`:''}
+    </div>
+  </div>`;
+}
+
 async function loadHome(){
   setActiveNav('home');
   const gen=view('loadHome');
+  setView(gen,`<section class="section">${skeletonCards(6,'rail')}</section><section class="section">${skeletonCards(12,'grid')}</section>`);
   try{
-    const [o,c]=await Promise.all([api('/ongoing?page=1'),api('/complete?page=1')]);
+    const [o,c,continueItems]=await Promise.all([
+      api('/ongoing?page=1'),
+      api('/complete?page=1'),
+      getContinueWatching().catch(()=>[])
+    ]);
     const hero=o.data&&o.data[0];
     const ongoingList=o.data||[];
     const completeList=c.data||[];
@@ -732,24 +889,23 @@ async function loadHome(){
           <span class="hero-kicker">Unggulan Hari Ini</span>
           <h1>${esc(cleanTitle(hero.title||'Streaming anime favoritmu'))}</h1>
           <div class="hero-tags">
-            <span class="tag-box">HD</span>
             <span class="tag-box">SUB ID</span>
             <span>${esc(hero.episode||'Ongoing')}${hero.day?` &middot; ${esc(hero.day)}`:''}</span>
           </div>
-          <p class="hero-copy">Streaming anime subtitle Indonesia dari katalog OtakuDesu dan Samehadaku${anibiAvailable?', dan Anibiplay':''} dalam satu antarmuka bersih tanpa gangguan.</p>
+          <p class="hero-copy">Streaming anime subtitle Indonesia dari katalog OtakuDesu, Omnify, Samehadaku, dan KuroAnime${anibiAvailable?', serta Anibiplay':''} dalam satu antarmuka bersih.</p>
           <div class="hero-actions">
-            <button class="btn btn-primary" data-url="${esc(hero.url||'')}" onclick="loadDetail(this.dataset.url)">${playIconSvg}<span>Putar</span></button>
-            <button class="btn btn-secondary" data-url="${esc(hero.url||'')}" data-title="${esc(cleanTitle(hero.title||'Anime'))}" data-image="${esc(hero.image||'')}" onclick="addBookmark(this)">+ Daftar Saya</button>
-            <button class="btn btn-secondary btn-hide-mobile" onclick="navClick('samehadaku',loadSamehadakuHome)">Mirror Samehadaku</button>
+            <button type="button" class="btn btn-primary" data-url="${esc(hero.url||'')}" onclick="loadDetail(this.dataset.url)">${playIconSvg}<span>Putar</span></button>
+            <button type="button" class="btn btn-secondary" data-url="${esc(hero.url||'')}" data-title="${esc(cleanTitle(hero.title||'Anime'))}" data-image="${esc(hero.image||'')}" onclick="addBookmark(this)">+ Daftar Saya</button>
+            <button type="button" class="btn btn-secondary btn-hide-mobile" onclick="navClick('samehadaku',loadSamehadakuHome)">Mirror Samehadaku</button>
           </div>
         </div>
         ${hero.image?`<div class="hero-media">${img(hero.image,hero.title,true)}</div>`:''}
       </section>`:''}
+      ${continueRailHtml(continueItems)}
       <section class="section">${head('Top 10 & Sedang Tayang','Episode terbaru setiap minggu',"navClick('ongoing',()=>loadOngoing(1))")}${rail(railOngoing,'ongoing','otakudesu',true)}</section>
-      <section class="section">${head('Serial Tamat Siap Maraton','Tonton full episode sampai selesai',"navClick('complete',()=>loadComplete(1))")}${rail(completeList.slice(0,12),'complete','otakudesu',false)}</section>
-      <section class="section">${head('Rilisan Terbaru Minggu Ini','Katalog lengkap ongoing',"navClick('ongoing',()=>loadOngoing(1))")}${grid(ongoingList.slice(0,12),'ongoing')}</section>`);
+      <section class="section">${head('Serial Tamat Siap Maraton','Tonton full episode sampai selesai',"navClick('complete',()=>loadComplete(1))")}${rail(completeList.slice(0,12),'complete','otakudesu',false)}</section>`);
   }catch(e){
-    setView(gen,`<div class="empty">${esc(e.message)}</div>`);
+    setView(gen,errorStateHtml(e.message,'loadHome()',true));
   }
 }
 
@@ -764,24 +920,26 @@ function pageButtons(page,fn,hasNext=true,args=''){
 async function loadOngoing(page=1){
   setActiveNav('ongoing');
   const gen=view('loadOngoing',[page]);
+  setView(gen,`<section class="section">${head('Ongoing Anime',`Halaman ${page}`)}${skeletonCards(12,'grid')}</section>`);
   try{
     const d=await api(`/ongoing?page=${page}`);
     setView(gen,`<section class="section">${head('Ongoing Anime',`Halaman ${page}`)}${grid(d.data,'ongoing')}${pageButtons(page,'loadOngoing',d.data?.length>0)}</section>`);
     scrollTo(0,0);
   }catch(e){
-    setView(gen,`<div class="empty">${esc(e.message)}</div>`);
+    setView(gen,errorStateHtml(e.message,`loadOngoing(${page})`,true));
   }
 }
 
 async function loadComplete(page=1){
   setActiveNav('complete');
   const gen=view('loadComplete',[page]);
+  setView(gen,`<section class="section">${head('Complete Anime',`Halaman ${page}`)}${skeletonCards(12,'grid')}</section>`);
   try{
     const d=await api(`/complete?page=${page}`);
     setView(gen,`<section class="section">${head('Complete Anime',`Halaman ${page}`)}${grid(d.data,'complete')}${pageButtons(page,'loadComplete',d.data?.length>0)}</section>`);
     scrollTo(0,0);
   }catch(e){
-    setView(gen,`<div class="empty">${esc(e.message)}</div>`);
+    setView(gen,errorStateHtml(e.message,`loadComplete(${page})`,true));
   }
 }
 
@@ -858,21 +1016,22 @@ function searchGo(){
   const s=document.getElementById('searchSource');
   const v=s?s.value:activeSearchSource;
   syncSearchSource(v);
+  const q=document.getElementById('searchInput')?.value.trim()||'';
+  if(!q)return;
   setActiveNav('');
-  if(v==='samehadaku')return shSearch();
-  if(v==='anibi')return anibiSearch();
-  return doSearch();
+  return routeAnimeSearch(q,v);
 }
 
 async function doSearch(forcedQ){
   const q=(forcedQ??document.getElementById('searchInput').value).trim();
   if(!q)return;
   const gen=view('doSearch',[q]);
+  setView(gen,`<section class="section">${head(`Hasil "${esc(q)}"`,'Mencari di OtakuDesu')}${skeletonCards(12,'grid')}</section>`);
   try{
     const d=await api(`/search?q=${encodeURIComponent(q)}`);
     setView(gen,`<section class="section">${head(`Hasil "${esc(q)}"`,`${d.count||0} judul di OtakuDesu`)}${d.data?.length?`<div class="grid">${d.data.map(a=>card(a,a.status==='Completed'?'complete':'ongoing')).join('')}</div>`:'<div class="empty">Tidak ada judul yang cocok.</div>'}</section>`);
   }catch(e){
-    setView(gen,`<div class="empty">${esc(e.message)}</div>`);
+    setView(gen,errorStateHtml(e.message,`doSearch(${JSON.stringify(q).replace(/"/g,'&quot;')})`,true));
   }
 }
 
@@ -958,13 +1117,103 @@ function watchEpisodeItemsHtml(items,activeKey,kind){
   }).join('');
 }
 
+window._epCtx={};
+
+function episodeToolsHtml(ctxId,total,defaultDir='desc',compact=false){
+  if(!total||total<12)return '';
+  const ranges=[];
+  if(total>100){
+    for(let start=0;start<total;start+=100){
+      const end=Math.min(total,start+100);
+      ranges.push(`<option value="${start/100}">${start+1}-${end}</option>`);
+    }
+  }
+  return `<div class="ep-tools${compact?' ep-tools-compact':''}">
+    <input type="search" class="ep-filter-input" aria-label="Cari episode" placeholder="Cari ep..." oninput="epFilter('${ctxId}',this.value)">
+    <button type="button" class="btn btn-secondary ep-sort-btn" onclick="epToggleSort('${ctxId}',this)">${defaultDir==='desc'?'Terbaru':'Terlama'}</button>
+    ${ranges.length?`<select class="ep-range-select" aria-label="Rentang episode" onchange="epSelectRange('${ctxId}',Number(this.value))">${ranges.join('')}</select>`:''}
+  </div>`;
+}
+
+function epRegister(ctxId,items,renderFn,initialDir='desc'){
+  window._epCtx[ctxId]={items:Array.isArray(items)?items:[],renderFn,query:'',dir:initialDir,initialDir,rangeIdx:0};
+  epRender(ctxId);
+}
+
+function epRender(ctxId){
+  const ctx=window._epCtx[ctxId];
+  const el=document.getElementById(ctxId);
+  if(!ctx||!el)return;
+  let list=ctx.dir===ctx.initialDir?ctx.items:[...ctx.items].reverse();
+  const q=ctx.query.trim().toLowerCase();
+  if(q){
+    list=list.filter(x=>{
+      const hay=[x.num,x.number,x.episode,x.title,x.name].filter(v=>v!==undefined&&v!==null).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+  }else if(list.length>100){
+    list=list.slice(ctx.rangeIdx*100,(ctx.rangeIdx+1)*100);
+  }
+  el.innerHTML=list.length?list.map(ctx.renderFn).join(''):'<div class="empty">Episode tidak ditemukan.</div>';
+  if(ctxId==='watchEpList'){
+    const activeEl=el.querySelector('[aria-current="true"]');
+    if(activeEl)activeEl.scrollIntoView({block:'nearest'});
+  }
+}
+
+function epFilter(ctxId,val){
+  const ctx=window._epCtx[ctxId];
+  if(!ctx)return;
+  ctx.query=String(val||'');
+  epRender(ctxId);
+}
+
+function epToggleSort(ctxId,btn){
+  const ctx=window._epCtx[ctxId];
+  if(!ctx)return;
+  ctx.dir=ctx.dir==='desc'?'asc':'desc';
+  ctx.rangeIdx=0;
+  if(btn)btn.textContent=ctx.dir==='desc'?'Terbaru':'Terlama';
+  const sel=btn?.parentElement?.querySelector('.ep-range-select');
+  if(sel)sel.value='0';
+  epRender(ctxId);
+}
+
+function epSelectRange(ctxId,idx){
+  const ctx=window._epCtx[ctxId];
+  if(!ctx)return;
+  ctx.rangeIdx=Number.isFinite(idx)?idx:0;
+  epRender(ctxId);
+}
+
+function watchEpItemSingle(x,idx,activeKey,kind){
+  if(kind==='kuro'){
+    const active=Number(x.number)===Number(activeKey);
+    return `<button type="button" class="watch-ep-item${active?' active':''}"${active?' aria-current="true"':''} onclick="loadKuroWatch(${Number(x.anilistId||kuroState.anime?.id)},${Number(x.number)})"><b>EP ${esc(x.number)}</b><span>${esc(x.title||`Episode ${x.number}`)}</span></button>`;
+  }
+  if(kind==='omnify'){
+    const epId=omPick(x,['id','slug','episode_id','url']);
+    const num=omPick(x,['number','episode','ep'],idx+1);
+    const epTitle=omPick(x,['title','name'],`Episode ${num}`);
+    const active=String(epId)===String(activeKey);
+    return `<button type="button" class="watch-ep-item${active?' active':''}"${active?' aria-current="true"':''} data-ep="${esc(epId)}" onclick="loadOmnifyWatch(this.dataset.ep)"><b>EP ${esc(num)}</b><span>${esc(epTitle)}</span></button>`;
+  }
+  const handler=kind==='samehadaku'?'loadSamehadakuEpisode':'loadEpisode';
+  const clean=String(x.title||'').replace(/Subtitle Indonesia/i,'').trim();
+  const active=x.url&&activeKey&&String(x.url)===String(activeKey);
+  return `<button type="button" class="watch-ep-item${active?' active':''}"${active?' aria-current="true"':''} data-url="${esc(x.url)}" onclick="${handler}(this.dataset.url)"><b>EP ${esc(x.num||idx+1)}</b><span>${esc(clean)}</span>${x.date?`<small>${esc(x.date)}</small>`:''}</button>`;
+}
+
 function watchSideHtml(items,activeKey,kind,fallbackUrl='',fallbackFn='loadDetail'){
+  const count=items?.length||0;
+  const dir=(kind==='kuro'||kind==='omnify')?'asc':'desc';
   const listHtml=watchEpisodeItemsHtml(items,activeKey,kind);
   return `<aside class="watch-side" id="watchSide" aria-label="Daftar episode">
     <div class="watch-side-head">
       <h2>Daftar Episode</h2>
-      <span>${items?.length?`${items.length} ep`:'Navigasi'}</span>
+      <span>${count?`${count} ep`:'Navigasi'}</span>
     </div>
+    <div id="watchEpTools">${episodeToolsHtml('watchEpList',count,dir,true)}</div>
     <div class="watch-ep-list" id="watchEpList">
       ${listHtml||(fallbackUrl?`<div class="watch-side-empty"><p>Daftar episode sedang disiapkan.</p><button type="button" class="btn btn-secondary watch-btn" data-url="${esc(fallbackUrl)}" onclick="${fallbackFn}(this.dataset.url)">Lihat Semua Episode</button></div>`:'<div class="watch-side-empty"><p>Buka halaman detail anime untuk melihat semua episode.</p></div>')}
     </div>
@@ -980,12 +1229,11 @@ async function hydrateWatchEpisodes(animeUrl,activeUrl,kind='otakudesu'){
     if(!eps.length)return;
     if(kind==='samehadaku')currentSamehadakuEpisodes=eps;
     else currentEpisodeList=eps;
-    const listEl=document.getElementById('watchEpList');
+    const toolsEl=document.getElementById('watchEpTools');
     const countEl=document.querySelector('#watchSide .watch-side-head span');
-    if(listEl)listEl.innerHTML=watchEpisodeItemsHtml(eps,activeUrl,kind);
+    if(toolsEl)toolsEl.innerHTML=episodeToolsHtml('watchEpList',eps.length,'desc',true);
     if(countEl)countEl.textContent=`${eps.length} ep`;
-    const activeEl=listEl?.querySelector('[aria-current="true"]');
-    if(activeEl)activeEl.scrollIntoView({block:'nearest'});
+    epRegister('watchEpList',eps,(x,i)=>watchEpItemSingle(x,i,activeUrl,kind),'desc');
   }catch(e){}
 }
 
@@ -1046,6 +1294,7 @@ async function loadDetail(url){
     const i=d.data.info||{};
     const e=d.data.episodes||[];
     currentEpisodeList=e;
+    currentAnimeImage=i.image||'';
     const genres=(i.Genre||'').split(',').map(x=>x.trim()).filter(Boolean);
     setView(gen,`
       <section class="detail">
@@ -1053,7 +1302,7 @@ async function loadDetail(url){
         <div class="detail-main">
           <span class="hero-kicker">OtakuDesu Detail</span>
           <h1>${esc(i.Judul||'Untitled')}</h1>
-          <div class="detail-sub">${esc(i.Japanese||'')}${i.Skor?` &middot; <span class="rating">&#9733; ${esc(i.Skor)}</span>`:''}</div>
+          <div class="detail-sub">${esc(i.Japanese||'')}${i.Skor?` &middot; <span class="rating">${starIconSvg} ${esc(i.Skor)}</span>`:''}</div>
           ${genres.length?`<div class="chips">${genres.map(g=>`<span class="chip">${esc(g)}</span>`).join('')}</div>`:''}
           <div class="hero-actions" style="margin:12px 0">
             ${e[0]?`<button class="btn btn-primary" data-url="${esc(e[0].url)}" onclick="loadEpisode(this.dataset.url)">${playIconSvg}<span>Putar Episode Terbaru</span></button>`:''}
@@ -1067,16 +1316,17 @@ async function loadDetail(url){
       </section>
       <section class="section">
         ${head(`Daftar Episode (${e.length})`)}
-        <div class="episodes">${e.map(x=>`
-          <div class="episode" tabindex="0" role="button" data-url="${esc(x.url)}" onclick="loadEpisode(this.dataset.url)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadEpisode(this.dataset.url)}">
+        ${episodeToolsHtml('detailEps',e.length,'desc')}
+        <div class="episodes" id="detailEps"></div>
+      </section>`);
+    epRegister('detailEps',e,x=>`<div class="episode" tabindex="0" role="button" data-url="${esc(x.url)}" onclick="loadEpisode(this.dataset.url)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadEpisode(this.dataset.url)}">
             <span class="episode-play">${playIconSvg}</span>
             <span class="episode-info">
               <span class="episode-num">EPISODE ${esc(x.num)}</span>
               <span class="episode-title">${esc(String(x.title||'').replace(/Subtitle Indonesia/i,'').trim())}</span>
             </span>
             <small class="episode-date">${esc(x.date||'')}</small>
-          </div>`).join('')}</div>
-      </section>`);
+          </div>`,'desc');
     scrollTo(0,0);
   }catch(e){
     setView(gen,`<div class="empty">${esc(e.message)}</div>`);
@@ -1087,7 +1337,7 @@ async function loadEpisode(url){
   if(!url)return;
   setActiveNav('home');
   const gen=view('loadEpisode',[url]);
-  window.currentWatch={episode_url:url,anime_url:currentAnimeUrl,title:url,episode:''};
+  window.currentWatch={episode_url:url,anime_url:currentAnimeUrl,title:url,episode:'',image:currentAnimeImage};
   try{
     const d=await api(`/episode?url=${encodeURIComponent(url)}`);
     const e=d.data||{};
@@ -1131,9 +1381,8 @@ async function loadEpisode(url){
         ${watchSideHtml(hasCachedList?currentEpisodeList:[],url,'otakudesu',animeDetailUrl,'loadDetail')}
       </div>`);
     if(!hasCachedList&&animeDetailUrl)hydrateWatchEpisodes(animeDetailUrl,url,'otakudesu');
-    else{
-      const activeEl=document.querySelector('#watchEpList [aria-current="true"]');
-      if(activeEl)activeEl.scrollIntoView({block:'nearest'});
+    else if(hasCachedList){
+      epRegister('watchEpList',currentEpisodeList,(x,i)=>watchEpItemSingle(x,i,url,'otakudesu'),'desc');
     }
     upgradePlayer(e.default_embed);
     trackPassiveWatch();
@@ -1174,6 +1423,7 @@ async function loadSamehadaku(url){
 async function loadSamehadakuHome(){
   setActiveNav('samehadaku');
   const gen=view('loadSamehadakuHome');
+  setView(gen,`<section class="section">${skeletonCards(6,'rail')}</section><section class="section">${skeletonCards(12,'grid')}</section>`);
   try{
     const [l,c]=await Promise.all([api('/samehadaku/latest'),api('/samehadaku/catalog')]);
     setView(gen,`
@@ -1181,7 +1431,7 @@ async function loadSamehadakuHome(){
       <section class="section">${head('Samehadaku · Katalog Anime')}${grid(c.data,'complete','samehadaku')}</section>`);
     scrollTo(0,0);
   }catch(e){
-    setView(gen,`<div class="empty">${esc(e.message)}</div>`);
+    setView(gen,errorStateHtml(e.message,'loadSamehadakuHome()',true));
   }
 }
 
@@ -1204,6 +1454,7 @@ async function loadSamehadakuAnime(url){
     const r=await api(`/samehadaku/anime?url=${encodeURIComponent(url)}`);
     const d=r.data||{},i=d.info||{},eps=d.episodes||[];
     currentSamehadakuEpisodes=eps;
+    currentAnimeImage=i.image||'';
     setView(gen,`
       <section class="detail ${i.image?'':'no-poster'}">
         ${i.image?`<img class="detail-poster" src="${esc(i.image)}" alt="${esc(i.title||'')}" onerror="this.onerror=null;this.src='${fallback}'">`:''}
@@ -1220,16 +1471,17 @@ async function loadSamehadakuAnime(url){
       </section>
       <section class="section">
         ${head(`Daftar Episode (${eps.length})`)}
-        <div class="episodes">${eps.map(x=>`
-          <div class="episode" tabindex="0" role="button" data-url="${esc(x.url)}" onclick="loadSamehadakuEpisode(this.dataset.url)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadSamehadakuEpisode(this.dataset.url)}">
+        ${episodeToolsHtml('detailEps',eps.length,'desc')}
+        <div class="episodes" id="detailEps"></div>
+      </section>`);
+    epRegister('detailEps',eps,x=>`<div class="episode" tabindex="0" role="button" data-url="${esc(x.url)}" onclick="loadSamehadakuEpisode(this.dataset.url)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadSamehadakuEpisode(this.dataset.url)}">
             <span class="episode-play">${playIconSvg}</span>
             <span class="episode-info">
               <span class="episode-num">EPISODE ${esc(x.num)}</span>
               <span class="episode-title">${esc(String(x.title||'').replace(/Subtitle Indonesia/i,'').trim())}</span>
             </span>
             <small class="episode-date">${esc(x.date||'')}</small>
-          </div>`).join('')}</div>
-      </section>`);
+          </div>`,'desc');
     scrollTo(0,0);
   }catch(e){
     setView(gen,`<div class="empty">${esc(e.message)}</div>`);
@@ -1284,7 +1536,7 @@ function episodeShell(e,source,origin){
   const fallbackUrl=source==='samehadaku'?(e.anime_url||''):(e.anime_url||currentAnimeUrl);
   const fallbackFn=source==='samehadaku'?'loadSamehadakuAnime':'loadDetail';
   const mirrorHtml=mirrorGroups(m);
-  window.currentWatch={episode_url:e.url||'',anime_url:fallbackUrl,title:e.title||'',episode:String(e.matched_episode||e.title||''),source};
+  window.currentWatch={episode_url:e.url||'',anime_url:fallbackUrl,title:e.title||'',episode:String(e.matched_episode||e.title||''),image:currentAnimeImage,source};
   resetWatch();
   saveHistory(historyPayload({position_seconds:0,duration_seconds:null}));
   return `
@@ -1386,7 +1638,7 @@ async function anibiSearch(forcedQ){
   const gen=view('anibiSearch',[q]);
   try{
     const d=await api(`/anibi/search?q=${encodeURIComponent(q)}`);
-    setView(gen,`<section class="section">${head(`Anibiplay · "${esc(q)}"`,`${d.count||0} dari ${d.total??d.count??0} hasil`)}${d.data?.length?`<div class="grid">${d.data.map(a=>`<article class="card" data-kind="anibi" data-slug="${esc(a.slug||a.id)}" onclick="loadAnibiDetail(this.dataset.slug)"><div class="poster">${img(a.image,a.title)}<span class="poster-badge">${esc(a.status||'-')}</span></div><div class="card-body"><div class="card-title">${esc(a.title)}</div><div class="meta"><span class="rating">&#9733; ${esc(a.rating||'-')}</span> &middot; ${esc(a.type||'')} &middot; ${esc(a.episodes??'')} ep</div></div></article>`).join('')}</div>`:'<div class="empty">Tidak ada hasil ditemukan.</div>'}</section>`);
+    setView(gen,`<section class="section">${head(`Anibiplay · "${esc(q)}"`,`${d.count||0} dari ${d.total??d.count??0} hasil`)}${d.data?.length?`<div class="grid">${d.data.map(a=>`<article class="card" data-kind="anibi" data-slug="${esc(a.slug||a.id)}" onclick="loadAnibiDetail(this.dataset.slug)"><div class="poster">${img(a.image,a.title)}<span class="poster-badge">${esc(a.status||'-')}</span></div><div class="card-body"><div class="card-title">${esc(a.title)}</div><div class="meta"><span class="rating">${starIconSvg} ${esc(a.rating||'-')}</span> &middot; ${esc(a.type||'')} &middot; ${esc(a.episodes??'')} ep</div></div></article>`).join('')}</div>`:'<div class="empty">Tidak ada hasil ditemukan.</div>'}</section>`);
     scrollTo(0,0);
   }catch(e){
     setView(gen,`<div class="empty">${esc(e.message)}</div>`);
@@ -1405,7 +1657,7 @@ async function loadAnibiDetail(slug){
         <div class="detail-main">
           <span class="hero-kicker">Anibiplay · ${esc(x.platform||'Kisame')}</span>
           <h1>${esc(x.title||'Untitled')}</h1>
-          <div class="detail-sub">${esc(x.origin||'')}${x.rating?` &middot; <span class="rating">&#9733; ${esc(x.rating)}</span>`:''}</div>
+          <div class="detail-sub">${esc(x.origin||'')}${x.rating?` &middot; <span class="rating">${starIconSvg} ${esc(x.rating)}</span>`:''}</div>
           <dl class="info-table">${row('Status',x.status)}${row('Tipe',x.type)}${row('Episode',x.episodes)}${row('Studio',x.studio)}${row('Rilis',x.published)}</dl>
           ${x.synopsis?`<p class="synopsis">${esc(x.synopsis)}</p>`:''}
         </div>
@@ -1426,6 +1678,7 @@ async function installPWA(){
   const choice=await deferredInstallPrompt.userChoice;
   if(choice&&choice.outcome==='accepted'){
     document.getElementById('installBtn')?.classList.add('hidden');
+    document.getElementById('footerInstallBtn')?.classList.add('hidden');
     showToast('NanoStream berhasil di-install');
   }
   deferredInstallPrompt=null;
@@ -1436,10 +1689,12 @@ function setupPWA(){
     e.preventDefault();
     deferredInstallPrompt=e;
     document.getElementById('installBtn')?.classList.remove('hidden');
+    document.getElementById('footerInstallBtn')?.classList.remove('hidden');
   });
   window.addEventListener('appinstalled',()=>{
     deferredInstallPrompt=null;
     document.getElementById('installBtn')?.classList.add('hidden');
+    document.getElementById('footerInstallBtn')?.classList.add('hidden');
   });
   const syncNet=()=>{
     document.getElementById('offlineBanner')?.classList.toggle('hidden',navigator.onLine);
@@ -1510,6 +1765,7 @@ function flushPendingWatch(){
   }
   const savedTheme=localStorage.getItem('nanostream-theme')||'dark';
   applyTheme(savedTheme);
+  syncSearchSource(activeSearchSource);
   updateAccount();
   flushPendingWatch();
   setupPWA();

@@ -22,89 +22,104 @@
 <header class="topbar" id="topbar">
   <div class="nav-shell">
     <nav class="main-nav" aria-label="Navigasi utama">
-      <a href="#" data-nav="omnify" onclick="navClick('omnify',loadOmnifyHome);return false">Omnify</a>
-      <a href="#" data-nav="home" class="active" onclick="navClick('home',loadHome);return false">OtakuDesu</a>
-      <a href="#" data-nav="ongoing" onclick="navClick('ongoing',()=>loadOngoing(1));return false">Ongoing</a>
-      <a href="#" data-nav="complete" onclick="navClick('complete',()=>loadComplete(1));return false">Complete</a>
-      <a href="#" data-nav="genres" onclick="navClick('genres',loadGenres);return false">Genres</a>
+      <a href="#" data-nav="home" class="active" onclick="navClick('home',loadHome);return false">Beranda</a>
+      <div class="nav-dd" data-dd="anime">
+        <button type="button" class="nav-dd-btn" data-nav-group="anime" aria-expanded="false" aria-controls="ddAnime" onclick="toggleNavMenu('anime',this)">Anime <span aria-hidden="true">&#9662;</span></button>
+        <div id="ddAnime" class="nav-dd-menu hidden" role="menu">
+          <button type="button" role="menuitem" data-nav="omnify" onclick="navClick('omnify',loadOmnifyHome)">Omnify</button>
+          <button type="button" role="menuitem" data-nav="home" onclick="navClick('home',loadHome)">OtakuDesu</button>
+          <button type="button" role="menuitem" data-nav="samehadaku" onclick="navClick('samehadaku',loadSamehadakuHome)">Samehadaku</button>
+          <button type="button" role="menuitem" data-nav="kuroanime" onclick="navClick('kuroanime',loadKuroHome)">KuroAnime</button>
+          <div class="nav-dd-sep" role="separator"></div>
+          <button type="button" role="menuitem" data-nav="ongoing" onclick="navClick('ongoing',()=>loadOngoing(1))">Ongoing</button>
+          <button type="button" role="menuitem" data-nav="complete" onclick="navClick('complete',()=>loadComplete(1))">Tamat</button>
+          <button type="button" role="menuitem" data-nav="genres" onclick="navClick('genres',loadGenres)">Genres</button>
+          <button type="button" role="menuitem" data-nav="anibi" data-needs-anibi class="hidden" onclick="navClick('anibi',loadAnibi)">Jadwal</button>
+        </div>
+      </div>
       <a href="#" data-nav="comic" onclick="navClick('comic',loadComicHome);return false">Komik</a>
-      <a href="#" data-nav="drama" onclick="navClick('drama',loadDramaHome);return false">Drama/Film</a>
-      <a href="#" data-nav="western" data-admin-only class="hidden" onclick="navClick('western',loadWestHome);return false">Film Barat</a>
-      <a href="#" data-nav="aidrama" onclick="navClick('aidrama',loadAiHome);return false">AI Drama</a>
-      <a href="#" data-nav="samehadaku" onclick="navClick('samehadaku',loadSamehadakuHome);return false">Samehadaku</a>
-      <a href="#" data-nav="kuroanime" onclick="navClick('kuroanime',loadKuroHome);return false">KuroAnime</a>
-      <a href="#" data-nav="nkvideo" data-admin-only class="hidden" onclick="navClick('nkvideo',loadNkHome);return false">Video</a>
-      <a href="#" data-nav="anibi" data-needs-anibi class="hidden" onclick="navClick('anibi',loadAnibi);return false">Jadwal</a>
+      <div class="nav-dd" data-dd="drama">
+        <button type="button" class="nav-dd-btn" data-nav-group="drama" aria-expanded="false" aria-controls="ddDrama" onclick="toggleNavMenu('drama',this)">Drama <span aria-hidden="true">&#9662;</span></button>
+        <div id="ddDrama" class="nav-dd-menu hidden" role="menu">
+          <button type="button" role="menuitem" data-nav="drama" onclick="navClick('drama',loadDramaHome)">Drama/Film</button>
+          <button type="button" role="menuitem" data-nav="aidrama" onclick="navClick('aidrama',loadAiHome)">AI Drama</button>
+          <button type="button" role="menuitem" data-nav="western" data-admin-only class="hidden" onclick="navClick('western',loadWestHome)">Film Barat</button>
+          <button type="button" role="menuitem" data-nav="nkvideo" data-admin-only class="hidden" onclick="navClick('nkvideo',loadNkHome)">Video</button>
+        </div>
+      </div>
       <a href="#" data-nav="bookmarks" onclick="navClick('bookmarks',loadBookmarks);return false">Daftar Saya</a>
       <a href="#" data-nav="history" onclick="navClick('history',loadHistory);return false">Riwayat</a>
-      <a href="#" data-nav="account" onclick="navClick('account',loadAccount);return false">Akun</a>
     </nav>
     <div class="nav-actions">
       <div class="search desktop-search">
         <select id="searchSource" aria-label="Sumber pencarian" onchange="syncSearchSource(this.value)">
           <option value="otakudesu">OtakuDesu</option>
+          <option value="omnify">Omnify</option>
           <option value="samehadaku">Samehadaku</option>
+          <option value="kuroanime">KuroAnime</option>
           <option value="anibi" data-anibi-only>Anibiplay</option>
         </select>
-        <input id="searchInput" type="search" placeholder="Cari anime..." onkeydown="if(event.key==='Enter')searchGo()">
-        <button onclick="searchGo()" aria-label="Cari">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="searchInput" type="search" placeholder="Cari anime... (/)" onkeydown="if(event.key==='Enter')searchGo()">
+        <button type="button" onclick="searchGo()" aria-label="Cari">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
         </button>
       </div>
-      <button id="installBtn" class="btn-install hidden" onclick="installPWA()" title="Install Aplikasi NanoStreaming" aria-label="Install aplikasi">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+      <button type="button" id="installBtn" class="btn-install hidden" onclick="installPWA()" title="Install Aplikasi NanoStreaming" aria-label="Install aplikasi">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
       </button>
-      <button class="account-button" onclick="accountAction()" title="Akun" aria-label="Akun">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <button type="button" class="account-button" onclick="accountAction()" title="Akun" aria-label="Akun">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
         <span id="account-label"></span>
       </button>
-      <button class="theme-toggle" onclick="toggleTheme()" aria-label="Ganti tema">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      <button type="button" class="theme-toggle" onclick="toggleTheme()" aria-label="Ganti tema">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
       </button>
     </div>
   </div>
   <div class="mobile-pills" aria-label="Filter kategori cepat">
-    <button data-pill="omnify" class="pill" onclick="navClick('omnify',loadOmnifyHome)">Omnify</button>
-    <button data-pill="home" class="pill active" onclick="navClick('home',loadHome)">OtakuDesu</button>
-    <button data-pill="ongoing" class="pill" onclick="navClick('ongoing',()=>loadOngoing(1))">Ongoing</button>
-    <button data-pill="complete" class="pill" onclick="navClick('complete',()=>loadComplete(1))">Tamat</button>
-    <button data-pill="genres" class="pill" onclick="navClick('genres',loadGenres)">Genres</button>
-    <button data-pill="comic" class="pill" onclick="navClick('comic',loadComicHome)">Komik</button>
-    <button data-pill="drama" class="pill" onclick="navClick('drama',loadDramaHome)">Drama/Film</button>
-    <button data-pill="western" data-admin-only class="pill hidden" onclick="navClick('western',loadWestHome)">Film Barat</button>
-    <button data-pill="aidrama" class="pill" onclick="navClick('aidrama',loadAiHome)">AI Drama</button>
-    <button data-pill="samehadaku" class="pill" onclick="navClick('samehadaku',loadSamehadakuHome)">Samehadaku</button>
-    <button data-pill="kuroanime" class="pill" onclick="navClick('kuroanime',loadKuroHome)">KuroAnime</button>
-    <button data-pill="nkvideo" data-admin-only class="pill hidden" onclick="navClick('nkvideo',loadNkHome)">Video</button>
-    <button data-pill="anibi" data-needs-anibi class="pill hidden" onclick="navClick('anibi',loadAnibi)">Jadwal</button>
+    <button type="button" data-pill="home" class="pill active" onclick="navClick('home',loadHome)">OtakuDesu</button>
+    <button type="button" data-pill="omnify" class="pill" onclick="navClick('omnify',loadOmnifyHome)">Omnify</button>
+    <button type="button" data-pill="samehadaku" class="pill" onclick="navClick('samehadaku',loadSamehadakuHome)">Samehadaku</button>
+    <button type="button" data-pill="kuroanime" class="pill" onclick="navClick('kuroanime',loadKuroHome)">KuroAnime</button>
+    <button type="button" data-pill="ongoing" class="pill" onclick="navClick('ongoing',()=>loadOngoing(1))">Ongoing</button>
+    <button type="button" data-pill="complete" class="pill" onclick="navClick('complete',()=>loadComplete(1))">Tamat</button>
+    <button type="button" data-pill="genres" class="pill" onclick="navClick('genres',loadGenres)">Genres</button>
+    <button type="button" data-pill="comic" class="pill" onclick="navClick('comic',loadComicHome)">Komik</button>
+    <button type="button" data-pill="drama" class="pill" onclick="navClick('drama',loadDramaHome)">Drama/Film</button>
+    <button type="button" data-pill="aidrama" class="pill" onclick="navClick('aidrama',loadAiHome)">AI Drama</button>
+    <button type="button" data-pill="western" data-admin-only class="pill hidden" onclick="navClick('western',loadWestHome)">Film Barat</button>
+    <button type="button" data-pill="nkvideo" data-admin-only class="pill hidden" onclick="navClick('nkvideo',loadNkHome)">Video</button>
+    <button type="button" data-pill="anibi" data-needs-anibi class="pill hidden" onclick="navClick('anibi',loadAnibi)">Jadwal</button>
   </div>
 </header>
 
 <div id="searchBackdrop" class="sheet-backdrop hidden" onclick="closeSearchSheet()"></div>
 <div id="searchSheet" class="search-sheet hidden" role="dialog" aria-modal="true" aria-label="Pencarian Anime">
   <div class="search-sheet-head">
-    <button class="sheet-back" onclick="closeSearchSheet()" aria-label="Tutup pencarian">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+    <button type="button" class="sheet-back" onclick="closeSearchSheet()" aria-label="Tutup pencarian">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
     </button>
     <input id="mobileSearchInput" type="search" placeholder="Judul anime, studio, season..." onkeydown="if(event.key==='Enter')mobileSearchGo()">
-    <button class="sheet-go" onclick="mobileSearchGo()">Cari</button>
+    <button type="button" class="sheet-go" onclick="mobileSearchGo()">Cari</button>
   </div>
   <div class="search-sheet-sources">
     <span>Sumber Katalog</span>
     <div class="source-chips">
-      <button data-src="otakudesu" class="src-chip active" onclick="syncSearchSource('otakudesu')">OtakuDesu</button>
-      <button data-src="samehadaku" class="src-chip" onclick="syncSearchSource('samehadaku')">Samehadaku</button>
-      <button data-src="anibi" data-needs-anibi class="src-chip hidden" onclick="syncSearchSource('anibi')">Anibiplay</button>
+      <button type="button" data-src="otakudesu" class="src-chip active" onclick="syncSearchSource('otakudesu')">OtakuDesu</button>
+      <button type="button" data-src="omnify" class="src-chip" onclick="syncSearchSource('omnify')">Omnify</button>
+      <button type="button" data-src="samehadaku" class="src-chip" onclick="syncSearchSource('samehadaku')">Samehadaku</button>
+      <button type="button" data-src="kuroanime" class="src-chip" onclick="syncSearchSource('kuroanime')">KuroAnime</button>
+      <button type="button" data-src="anibi" data-needs-anibi class="src-chip hidden" onclick="syncSearchSource('anibi')">Anibiplay</button>
     </div>
   </div>
   <div class="search-quick">
     <span>Pencarian Cepat</span>
     <div class="quick-tags">
-      <button onclick="quickSearch('One Piece')">One Piece</button>
-      <button onclick="quickSearch('Naruto')">Naruto</button>
-      <button onclick="quickSearch('Isekai')">Isekai</button>
-      <button onclick="quickSearch('Kimetsu')">Kimetsu</button>
-      <button onclick="quickSearch('Season 2')">Season 2</button>
+      <button type="button" onclick="quickSearch('One Piece')">One Piece</button>
+      <button type="button" onclick="quickSearch('Naruto')">Naruto</button>
+      <button type="button" onclick="quickSearch('Isekai')">Isekai</button>
+      <button type="button" onclick="quickSearch('Kimetsu')">Kimetsu</button>
+      <button type="button" onclick="quickSearch('Season 2')">Season 2</button>
     </div>
   </div>
 </div>
@@ -126,8 +141,8 @@
       <p>Streaming anime multi-sumber subtitle Indonesia tanpa iklan mengganggu.</p>
     </div>
     <div class="footer-right">
-      <span class="footer-pill">PWA App</span>
-      <span class="footer-pill" id="footerSources">OtakuDesu · Samehadaku</span>
+      <button type="button" id="footerInstallBtn" class="footer-pill hidden" onclick="installPWA()">Pasang Aplikasi</button>
+      <span class="footer-pill" id="footerSources">Omnify · OtakuDesu · Samehadaku · KuroAnime</span>
     </div>
   </div>
 </footer>
