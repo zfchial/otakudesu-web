@@ -1,5 +1,5 @@
-const CACHE_SHELL='nanostream-shell-v54';
-const CACHE_DATA='nanostream-data-v54';
+const CACHE_SHELL='nanostream-shell-v57';
+const CACHE_DATA='nanostream-data-v57';
 const SHELL=[
   './',
   './index.html',
@@ -9,6 +9,8 @@ const SHELL=[
   './comic.js',
   './drama.js',
   './nkvideo.js',
+  './kuroanime.js',
+  './omnify.js',
   './aidrama.js',
   './western.js',
   './hls.min.js',
@@ -39,7 +41,7 @@ self.addEventListener('fetch',event=>{
   if(event.request.method!=='GET')return;
   const url=new URL(event.request.url);
 
-  if(url.pathname.includes('/api/auth')||url.pathname.includes('/api/bookmarks')||url.pathname.includes('/api/history'))return;
+  if(url.pathname.includes('/api/auth')||url.pathname.includes('/api/bookmarks')||url.pathname.includes('/api/history')||url.pathname.startsWith('/api/omnify/'))return;
 
   if(url.origin!==self.location.origin&&url.pathname.includes('/api/')){
     event.respondWith(

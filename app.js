@@ -176,7 +176,7 @@ function viewUrl(name,args){
     if(mode==='genres')p.set('genre','all');
     if(mode==='home'){if(args[0])p.set('kind',args[0]);if(args[1]&&args[1]!=='latest')p.set('sort',args[1]);}
   }else{
-    const tabs={loadHome:'home',loadOngoing:'ongoing',loadComplete:'complete',loadGenres:'genres',loadSamehadakuHome:'samehadaku',loadAnibi:'anibi',loadNkHome:'nkvideo',loadNkCategory:'nkvideo',loadNkSearch:'nkvideo',loadNkDetail:'nkvideo',loadNkGenre:'nkvideo',loadNkHistory:'nkvideo',loadNkFavs:'nkvideo',loadAiHome:'aidrama',loadAiSearch:'aidrama',loadAiDetail:'aidrama',loadWestHome:'western',loadWestSearch:'western',loadWestDetail:'western',loadAccount:'account'};
+    const tabs={loadHome:'home',loadOngoing:'ongoing',loadComplete:'complete',loadGenres:'genres',loadSamehadakuHome:'samehadaku',loadOmnifyHome:'omnify',loadOmnifyList:'omnify',loadOmnifyGenres:'omnify',loadOmnifyGenre:'omnify',loadOmnifySearch:'omnify',loadOmnifyDetail:'omnify',loadOmnifyWatch:'omnify',loadKuroHome:'kuroanime',loadKuroBrowse:'kuroanime',loadKuroSearch:'kuroanime',loadKuroDetail:'kuroanime',loadKuroWatch:'kuroanime',loadAnibi:'anibi',loadNkHome:'nkvideo',loadNkCategory:'nkvideo',loadNkSearch:'nkvideo',loadNkDetail:'nkvideo',loadNkGenre:'nkvideo',loadNkHistory:'nkvideo',loadNkFavs:'nkvideo',loadAiHome:'aidrama',loadAiSearch:'aidrama',loadAiDetail:'aidrama',loadWestHome:'western',loadWestSearch:'western',loadWestDetail:'western',loadAccount:'account'};
     if(tabs[name])p.set('tab',tabs[name]);
   }
   return u;
@@ -249,7 +249,7 @@ async function api(path,retry=1){
 function applyTheme(t){
   document.documentElement.dataset.theme=t;
   const meta=document.getElementById('metaThemeColor');
-  if(meta)meta.setAttribute('content',t==='light'?'#f5f5f5':'#050505');
+  if(meta)meta.setAttribute('content',t==='light'?'#f4f3f0':'#0b0c0e');
 }
 
 window.addEventListener('scroll',()=>{
@@ -1350,6 +1350,8 @@ function flushPendingWatch(){
   else if(tab==='ongoing')loadOngoing(1);
   else if(tab==='complete')loadComplete(1);
   else if(tab==='samehadaku')loadSamehadakuHome();
+  else if(tab==='omnify')loadOmnifyHome();
+  else if(tab==='kuroanime')loadKuroHome();
   else if(tab==='anibi')loadAnibi();
   else if(tab==='nkvideo')loadNkHome();
   else if(tab==='aidrama')loadAiHome();

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>NanoStreaming — Streaming Anime Subtitle Indonesia</title>
 <meta name="description" content="NanoStreaming — platform streaming anime subtitle Indonesia dari OtakuDesu, Samehadaku, dan Anibiplay.">
-<meta name="theme-color" id="metaThemeColor" content="#050505">
+<meta name="theme-color" id="metaThemeColor" content="#0b0c0e">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -22,7 +22,8 @@
 <header class="topbar" id="topbar">
   <div class="nav-shell">
     <nav class="main-nav" aria-label="Navigasi utama">
-      <a href="#" data-nav="home" class="active" onclick="navClick('home',loadHome);return false">Home</a>
+      <a href="#" data-nav="omnify" onclick="navClick('omnify',loadOmnifyHome);return false">Omnify</a>
+      <a href="#" data-nav="home" class="active" onclick="navClick('home',loadHome);return false">OtakuDesu</a>
       <a href="#" data-nav="ongoing" onclick="navClick('ongoing',()=>loadOngoing(1));return false">Ongoing</a>
       <a href="#" data-nav="complete" onclick="navClick('complete',()=>loadComplete(1));return false">Complete</a>
       <a href="#" data-nav="genres" onclick="navClick('genres',loadGenres);return false">Genres</a>
@@ -31,6 +32,7 @@
       <a href="#" data-nav="western" data-admin-only class="hidden" onclick="navClick('western',loadWestHome);return false">Film Barat</a>
       <a href="#" data-nav="aidrama" onclick="navClick('aidrama',loadAiHome);return false">AI Drama</a>
       <a href="#" data-nav="samehadaku" onclick="navClick('samehadaku',loadSamehadakuHome);return false">Samehadaku</a>
+      <a href="#" data-nav="kuroanime" onclick="navClick('kuroanime',loadKuroHome);return false">KuroAnime</a>
       <a href="#" data-nav="nkvideo" data-admin-only class="hidden" onclick="navClick('nkvideo',loadNkHome);return false">Video</a>
       <a href="#" data-nav="anibi" data-needs-anibi class="hidden" onclick="navClick('anibi',loadAnibi);return false">Jadwal</a>
       <a href="#" data-nav="bookmarks" onclick="navClick('bookmarks',loadBookmarks);return false">Daftar Saya</a>
@@ -62,7 +64,8 @@
     </div>
   </div>
   <div class="mobile-pills" aria-label="Filter kategori cepat">
-    <button data-pill="home" class="pill active" onclick="navClick('home',loadHome)">Beranda</button>
+    <button data-pill="omnify" class="pill" onclick="navClick('omnify',loadOmnifyHome)">Omnify</button>
+    <button data-pill="home" class="pill active" onclick="navClick('home',loadHome)">OtakuDesu</button>
     <button data-pill="ongoing" class="pill" onclick="navClick('ongoing',()=>loadOngoing(1))">Ongoing</button>
     <button data-pill="complete" class="pill" onclick="navClick('complete',()=>loadComplete(1))">Tamat</button>
     <button data-pill="genres" class="pill" onclick="navClick('genres',loadGenres)">Genres</button>
@@ -71,6 +74,7 @@
     <button data-pill="western" data-admin-only class="pill hidden" onclick="navClick('western',loadWestHome)">Film Barat</button>
     <button data-pill="aidrama" class="pill" onclick="navClick('aidrama',loadAiHome)">AI Drama</button>
     <button data-pill="samehadaku" class="pill" onclick="navClick('samehadaku',loadSamehadakuHome)">Samehadaku</button>
+    <button data-pill="kuroanime" class="pill" onclick="navClick('kuroanime',loadKuroHome)">KuroAnime</button>
     <button data-pill="nkvideo" data-admin-only class="pill hidden" onclick="navClick('nkvideo',loadNkHome)">Video</button>
     <button data-pill="anibi" data-needs-anibi class="pill hidden" onclick="navClick('anibi',loadAnibi)">Jadwal</button>
   </div>
@@ -204,5 +208,7 @@
 <script src="aidrama.js?v=45" onerror="window.__nsErrs&&__nsErrs.push('Gagal memuat aidrama.js')"></script>
 <script src="western.js" onerror="window.__nsErrs&&__nsErrs.push('Gagal memuat western.js')"></script>
 <script src="nkvideo.js?v=50" onerror="window.__nsErrs&&__nsErrs.push('Gagal memuat nkvideo.js')"></script>
+<script src="kuroanime.js?v=1" onerror="window.__nsErrs&&__nsErrs.push('Gagal memuat kuroanime.js')"></script>
+<script src="omnify.js?v=1" onerror="window.__nsErrs&&__nsErrs.push('Gagal memuat omnify.js')"></script>
 </body>
 </html>

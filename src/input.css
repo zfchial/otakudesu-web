@@ -9,108 +9,680 @@
 @source "../movie.js";
 @source "../western.js";
 @source "../nkvideo.js";
+@source "../kuroanime.js";
+@source "../omnify.js";
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
-  --color-saku-bg: #050505;
-  --color-saku-elevated: #0d0d0d;
-  --color-saku-card: #101010;
-  --color-saku-secondary: #161616;
-  --color-saku-hover: #1c1c1c;
-  --color-saku-border: #232323;
-  --color-saku-border-soft: #1a1a1a;
-  --color-saku-text: #ededed;
-  --color-saku-muted: #8a8a8a;
-  --font-sans: "Plus Jakarta Sans", system-ui, sans-serif;
-  --font-display: "Manrope", "Plus Jakarta Sans", system-ui, sans-serif;
+  --color-kuro-bg: #0b0c0e;
+  --color-kuro-bg-2: #101216;
+  --color-kuro-surface: #15171c;
+  --color-kuro-surface-2: #1c1f25;
+  --color-kuro-cream: #f2ede6;
+  --color-kuro-text: #cfc9c0;
+  --color-kuro-muted: #8d887f;
+  --color-kuro-gold: #c9a46a;
+  --color-kuro-gold-2: #a08a60;
+  --color-kuro-red: #e0262f;
+  --color-kuro-star: #f1c45b;
+  --color-kuro-mist: #f4f3f0;
+  --color-kuro-mist-ink: #121a24;
+  --font-sans: "Figtree", system-ui, sans-serif;
+  --font-display: "Tenor Sans", Georgia, serif;
+  --font-logo: "Outfit", "Figtree", sans-serif;
 }
 
-/* Sakunime-inspired monochrome dark/light polish */
+/* ==========================================================================
+   KuroAnime Editorial Design System
+   Dark: #0B0C0E obsidian + #F2EDE6 warm cream + #C9A46A champagne gold
+   Light: #F4F3F0 warm mist + #121A24 ink + #765A3A warm bronze
+   ========================================================================== */
+
 html {
   scroll-behavior: smooth;
 }
 
+body {
+  background: var(--bg);
+  color: var(--body-text);
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-display);
+  color: var(--cream);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+
+::selection {
+  background: rgba(201, 164, 106, 0.28);
+  color: var(--cream);
+}
+
+/* --- Topbar: editorial gradient that solidifies cleanly on scroll --- */
 .topbar {
-  background: rgba(5, 5, 5, 0.88);
-  border-bottom: 1px solid #1a1a1a;
+  background: linear-gradient(180deg, rgba(11, 12, 14, 0.88) 0%, rgba(11, 12, 14, 0.62) 100%) !important;
+  border-bottom: 1px solid var(--line) !important;
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  transition: background 0.35s var(--ease), border-color 0.35s var(--ease);
 }
 
 .topbar.scrolled {
-  background: rgba(5, 5, 5, 0.96);
-  border-bottom-color: #232323;
+  background: rgba(11, 12, 14, 0.94) !important;
+  border-bottom-color: var(--line-strong) !important;
 }
 
 [data-theme="light"] .topbar {
-  background: rgba(255, 255, 255, 0.88);
-  border-bottom: 1px solid #e5e5e5;
+  background: rgba(244, 243, 240, 0.88) !important;
+  border-bottom: 1px solid var(--line) !important;
 }
 
 [data-theme="light"] .topbar.scrolled {
-  background: rgba(255, 255, 255, 0.96);
-  border-bottom-color: #d4d4d4;
+  background: rgba(244, 243, 240, 0.96) !important;
+  border-bottom-color: var(--line-strong) !important;
+}
+
+.nav-shell {
+  max-width: 1440px !important;
+  min-height: 66px !important;
+  padding: 0 28px !important;
+}
+
+@media (max-width: 820px) {
+  .nav-shell {
+    min-height: 56px !important;
+    padding: 0 16px !important;
+  }
+}
+
+.main-nav {
+  gap: 2px !important;
+}
+
+.main-nav a {
+  border-radius: 3px !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: var(--muted) !important;
+  padding: 8px 11px !important;
+}
+
+.main-nav a:hover,
+.main-nav a:focus-visible {
+  color: var(--cream) !important;
+  background: transparent !important;
+}
+
+.main-nav a.active {
+  color: var(--cream) !important;
+  background: transparent !important;
+}
+
+.main-nav a::after {
+  height: 1.5px !important;
+  background: var(--gold) !important;
+  border-radius: 0 !important;
+}
+
+/* Search & nav actions: crisp 3px editorial borders */
+.search,
+.account-button,
+.theme-toggle,
+.btn-install {
+  border-radius: 3px !important;
+  border-color: var(--line-strong) !important;
+  background: rgba(21, 23, 28, 0.65) !important;
+  box-shadow: none !important;
+}
+
+[data-theme="light"] .search,
+[data-theme="light"] .account-button,
+[data-theme="light"] .theme-toggle,
+[data-theme="light"] .btn-install {
+  background: var(--surface) !important;
+}
+
+.search:focus-within {
+  border-color: var(--gold) !important;
+  box-shadow: none !important;
+}
+
+.account-button:hover,
+.theme-toggle:hover {
+  border-color: var(--cream) !important;
+  color: var(--cream) !important;
+}
+
+/* Mobile category pills */
+.pill {
+  border-radius: 3px !important;
+  border: 1px solid var(--line-strong) !important;
+  background: transparent !important;
+  color: var(--muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.1em !important;
+  text-transform: uppercase !important;
+}
+
+.pill.active {
+  background: var(--gold) !important;
+  color: var(--accent-fg) !important;
+  border-color: var(--gold) !important;
+  box-shadow: none !important;
+}
+
+/* --- Main container --- */
+main {
+  max-width: 1440px !important;
+  padding: 28px 28px 80px !important;
+}
+
+@media (max-width: 820px) {
+  main {
+    padding: 16px 16px calc(var(--bnav-h) + 32px) !important;
+  }
+}
+
+/* --- Editorial Hero (Home & Modules) --- */
+.hero,
+.nk-hero {
+  border-radius: 4px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--bg-elevated) !important;
+  box-shadow: none !important;
+}
+
+.hero::before {
+  background:
+    linear-gradient(180deg, rgba(11, 12, 14, 0.25) 0%, rgba(11, 12, 14, 0.68) 60%, #0b0c0e 100%),
+    linear-gradient(90deg, rgba(11, 12, 14, 0.94) 0%, rgba(11, 12, 14, 0.55) 55%, rgba(11, 12, 14, 0.18) 100%) !important;
+}
+
+[data-theme="light"] .hero::before {
+  background:
+    linear-gradient(180deg, rgba(244, 243, 240, 0.45) 0%, rgba(244, 243, 240, 0.88) 70%, #f4f3f0 100%),
+    linear-gradient(90deg, rgba(244, 243, 240, 0.96) 0%, rgba(244, 243, 240, 0.72) 55%, rgba(244, 243, 240, 0.2) 100%) !important;
+}
+
+.hero-kicker,
+.nk-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  color: var(--gold) !important;
+  font-family: var(--font-body) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.22em !important;
+  text-transform: uppercase !important;
+  margin-bottom: 12px !important;
+}
+
+.hero-kicker::before {
+  content: "" !important;
+  width: 24px !important;
+  height: 1px !important;
+  border-radius: 0 !important;
+  background: var(--gold) !important;
+  box-shadow: none !important;
+}
+
+.hero h1,
+.nk-hero h1 {
+  font-family: var(--font-display) !important;
+  font-weight: 400 !important;
+  color: var(--cream) !important;
+  letter-spacing: 0.01em !important;
+  line-height: 1.12 !important;
+}
+
+.hero-tags .tag-box {
+  border-radius: 2px !important;
+  border: 1px solid var(--line-strong) !important;
+  background: rgba(201, 164, 106, 0.1) !important;
+  color: var(--gold) !important;
+  letter-spacing: 0.14em !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+
+.hero-media {
+  border-radius: 3px !important;
+  border: 1px solid var(--line-strong) !important;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65) !important;
+}
+
+/* --- KuroAnime Architectural Buttons --- */
+.btn {
+  border-radius: 3px !important;
+  min-height: 42px;
+  font-family: var(--font-body) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.15em !important;
+  text-transform: uppercase !important;
+  transition: background 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease) !important;
+}
+
+.btn-primary {
+  background: var(--gold) !important;
+  color: var(--accent-fg) !important;
+  border: 1px solid var(--gold) !important;
+  box-shadow: none !important;
+}
+
+.btn-primary:hover {
+  background: var(--accent-hover) !important;
+  border-color: var(--accent-hover) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.btn-secondary {
+  background: transparent !important;
+  color: var(--cream) !important;
+  border: 1px solid var(--line-strong) !important;
+  backdrop-filter: none !important;
+}
+
+.btn-secondary:hover {
+  background: var(--cream) !important;
+  color: var(--bg) !important;
+  border-color: var(--cream) !important;
+  transform: none !important;
+}
+
+/* --- Section Headings (Tenor Sans + subtle gold rule) --- */
+.section-head,
+.nk-section-head {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px !important;
+}
+
+.section-head h2,
+.nk-section-head h2 {
+  font-family: var(--font-display) !important;
+  font-weight: 400 !important;
+  font-size: clamp(20px, 2.2vw, 26px) !important;
+  color: var(--cream) !important;
+  letter-spacing: 0.02em !important;
+}
+
+.section-head h2::before {
+  width: 18px !important;
+  height: 1.5px !important;
+  background: var(--gold) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.section-head a,
+.nk-section-head a {
+  border-radius: 3px !important;
+  background: transparent !important;
+  border: 1px solid var(--line-strong) !important;
+  color: var(--cream) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  padding: 6px 13px !important;
+}
+
+.section-head a:hover,
+.nk-section-head a:hover {
+  background: var(--cream) !important;
+  color: var(--bg) !important;
+  border-color: var(--cream) !important;
+  transform: none !important;
+}
+
+/* --- KuroAnime Borderless Gallery Cards + Inset Frame Hover --- */
+.card,
+.nk-card {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+  gap: 10px;
+}
+
+.card:hover,
+.nk-card:hover {
+  transform: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.poster,
+.nk-poster {
+  position: relative;
+  aspect-ratio: 3 / 4.2 !important;
+  border-radius: 3px !important;
+  overflow: hidden !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line) !important;
+}
+
+.poster img,
+.nk-poster img {
+  transition: transform 1.05s var(--ease), filter 0.5s ease !important;
+}
+
+.card:hover .poster img,
+.nk-card:hover .nk-poster img {
+  transform: scale(1.07) !important;
+  filter: brightness(0.86) !important;
+}
+
+/* Signature KuroAnime inset hairline frame appearing on hover */
+.poster::before,
+.nk-poster::before {
+  content: "" !important;
+  position: absolute !important;
+  inset: 9px !important;
+  z-index: 3 !important;
+  border: 1px solid rgba(242, 237, 230, 0) !important;
+  background: none !important;
+  pointer-events: none;
+  transition: border-color 0.45s var(--ease), inset 0.45s var(--ease) !important;
+}
+
+.card:hover .poster::before,
+.nk-card:hover .nk-poster::before {
+  inset: 13px !important;
+  border-color: rgba(242, 237, 230, 0.55) !important;
+}
+
+/* Play icon subtle gold ring */
+.poster::after {
+  width: 40px !important;
+  height: 40px !important;
+  font-size: 13px !important;
+  background: rgba(11, 12, 14, 0.82) !important;
+  color: var(--gold) !important;
+  border: 1px solid var(--gold) !important;
+  box-shadow: none !important;
+}
+
+.nk-play {
+  background: rgba(11, 12, 14, 0.82) !important;
+  color: var(--gold) !important;
+  border: 1px solid var(--gold) !important;
+}
+
+/* Editorial poster badges */
+.poster-badge,
+.nk-badge {
+  border-radius: 2px !important;
+  background: rgba(11, 12, 14, 0.84) !important;
+  border: 1px solid rgba(242, 237, 230, 0.16) !important;
+  color: #f2ede6 !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  backdrop-filter: blur(6px);
+}
+
+/* Outline editorial rank number like KuroAnime */
+.rank-badge {
+  background: rgba(11, 12, 14, 0.84) !important;
+  color: var(--gold) !important;
+  border: 1px solid rgba(201, 164, 106, 0.55) !important;
+  border-radius: 2px !important;
+  font-family: var(--font-display) !important;
+  font-weight: 400 !important;
+  letter-spacing: 0.06em !important;
+  box-shadow: none !important;
+}
+
+.card-body,
+.nk-card-body {
+  padding: 10px 2px 4px !important;
+  background: transparent !important;
+}
+
+.card-title,
+.nk-card-body h3 {
+  font-family: var(--font-body) !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  color: var(--cream) !important;
+  line-height: 1.35 !important;
+  transition: color 0.25s ease;
+}
+
+.card:hover .card-title,
+.nk-card:hover .nk-card-body h3 {
+  color: var(--gold) !important;
+}
+
+.meta,
+.nk-card-body span {
+  font-size: 11.5px !important;
+  color: var(--muted) !important;
+}
+
+/* --- Detail & Episode Cards --- */
+.detail,
+.nk-detail,
+.genre-intro,
+.acc-hero,
+.auth-shell {
+  border-radius: 4px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--bg-elevated) !important;
+  box-shadow: none !important;
+}
+
+.detail-poster,
+.nk-cover {
+  border-radius: 3px !important;
+  border: 1px solid var(--line-strong) !important;
+}
+
+.episode,
+.kuro-ep,
+.genre-card {
+  border-radius: 3px !important;
+  border: 1px solid var(--line) !important;
+  background: var(--surface) !important;
+  box-shadow: none !important;
+}
+
+.episode:hover,
+.kuro-ep:hover,
+.genre-card:hover {
+  border-color: var(--gold) !important;
+  background: var(--surface2) !important;
+  transform: none !important;
+  box-shadow: none !important;
+}
+
+.episode-play {
+  border-radius: 3px !important;
+  background: var(--gold-soft) !important;
+  border: 1px solid rgba(201, 164, 106, 0.35) !important;
+  color: var(--gold) !important;
+}
+
+.episode:hover .episode-play {
+  background: var(--gold) !important;
+  border-color: var(--gold) !important;
+  color: var(--accent-fg) !important;
+}
+
+.episode-num,
+.kuro-ep b {
+  color: var(--gold) !important;
+  letter-spacing: 0.12em !important;
+  text-transform: uppercase !important;
+}
+
+/* --- Filter pills, chips & servers --- */
+.kuro-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.kuro-pill,
+.nk-srv,
+.chip,
+.nk-tag,
+.page-btn {
+  border-radius: 3px !important;
+  border: 1px solid var(--line-strong) !important;
+  background: transparent !important;
+  color: var(--body-text) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+  padding: 7px 14px !important;
+  cursor: pointer;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+.kuro-pill:hover,
+.kuro-pill.active,
+.nk-srv:hover,
+.nk-srv.active,
+.page-btn:hover:not(:disabled) {
+  background: var(--gold) !important;
+  color: var(--accent-fg) !important;
+  border-color: var(--gold) !important;
+}
+
+.kuro-eps {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.kuro-ep {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  color: var(--cream);
+  text-align: left;
+  cursor: pointer;
+}
+
+.kuro-ep span {
+  font-size: 13px;
+  font-weight: 500;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kuro-stage {
+  border-radius: 4px !important;
+  border: 1px solid var(--line) !important;
+}
+
+.kuro-stage video,
+.kuro-stage iframe {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #000;
+}
+
+.kuro-stage video.hidden,
+.kuro-stage iframe.hidden {
+  display: none;
+}
+
+/* --- Footer & Bottom Nav --- */
+footer {
+  background: var(--bg-elevated) !important;
+  border-top: 1px solid var(--line) !important;
+}
+
+.footer-inner {
+  max-width: 1440px !important;
+}
+
+.footer-pill {
+  border-radius: 2px !important;
+  border: 1px solid var(--line) !important;
+  background: transparent !important;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 10.5px;
 }
 
 .brand-icon {
-  background: var(--accent) !important;
+  border-radius: 3px !important;
+  background: var(--gold) !important;
   color: var(--accent-fg) !important;
   box-shadow: none !important;
+}
+
+.brand-text {
+  font-family: var(--font-logo) !important;
+  letter-spacing: 0.02em !important;
 }
 
 .brand-text em {
   background: none !important;
   -webkit-background-clip: unset !important;
   background-clip: unset !important;
-  color: var(--muted) !important;
-  font-weight: 700;
+  color: var(--gold) !important;
 }
 
-.rank-badge {
-  background: #ededed !important;
-  color: #050505 !important;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45) !important;
+.bottom-nav {
+  background: rgba(11, 12, 14, 0.94) !important;
+  border-top: 1px solid var(--line) !important;
 }
 
-[data-theme="light"] .rank-badge {
-  background: #111111 !important;
-  color: #ffffff !important;
+[data-theme="light"] .bottom-nav {
+  background: rgba(244, 243, 240, 0.95) !important;
 }
 
-.poster-badge {
-  background: rgba(5, 5, 5, 0.82) !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
-  color: #ededed !important;
+.bnav-item.active {
+  color: var(--gold) !important;
 }
 
-.hero-media {
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.72) !important;
-  border-color: var(--border) !important;
+.bnav-indicator {
+  background: var(--gold) !important;
 }
 
-.episode:hover {
-  border-color: var(--muted) !important;
-  box-shadow: none !important;
+.toast {
+  border-radius: 3px !important;
+  border: 1px solid var(--gold) !important;
+  background: var(--bg-elevated) !important;
+  color: var(--cream) !important;
 }
 
-.episode-play {
-  background: var(--surface2) !important;
-  border-color: var(--border) !important;
-  color: var(--text) !important;
-}
-
-.episode:hover .episode-play {
-  background: var(--accent) !important;
-  color: var(--accent-fg) !important;
-}
-
+/* --- Focus & Scrollbar --- */
 :is(a, button, input, select):focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 1.5px solid var(--gold);
   outline-offset: 2px;
 }
 
 ::-webkit-scrollbar {
-  width: 9px;
-  height: 9px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
@@ -118,14 +690,12 @@ html {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #2c2c2c;
-  border-radius: 999px;
-  border: 2px solid transparent;
-  background-clip: content-box;
+  background: rgba(201, 164, 106, 0.28);
+  border-radius: 2px;
 }
 
-[data-theme="light"] ::-webkit-scrollbar-thumb {
-  background: #c4c4c4;
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(201, 164, 106, 0.52);
 }
 
 @media (prefers-reduced-motion: reduce) {
