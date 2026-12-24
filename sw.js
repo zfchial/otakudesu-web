@@ -1,5 +1,5 @@
-const CACHE_SHELL='nanostream-shell-v58';
-const CACHE_DATA='nanostream-data-v58';
+const CACHE_SHELL='nanostream-shell-v59';
+const CACHE_DATA='nanostream-data-v59';
 const SHELL=[
   './',
   './index.html',

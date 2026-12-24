@@ -662,9 +662,10 @@ function imgUrl(src){
   return src.startsWith('https://otakudesu.blog')?`${API}/image?url=${encodeURIComponent(src)}`:src;
 }
 
-function img(src,title){
+function img(src,title,eager=false){
   const u=imgUrl(src);
-  return `<img src="${esc(u)}" alt="${esc(title||'')}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='${fallback}'">`;
+  const attrs=eager?'fetchpriority="high" decoding="async"':'loading="lazy" decoding="async"';
+  return `<img src="${esc(u)}" alt="${esc(title||'')}" ${attrs} onerror="this.onerror=null;this.src='${fallback}'">`;
 }
 
 function cleanTitle(s){
@@ -677,16 +678,16 @@ function head(title,sub='',more=''){
 
 function cardMeta(a,type){
   if(type==='complete'){
-    return `<span class="rating">&#9733; ${esc(a.rating||a.info||'—')}</span>`+(a.date||a.type?` &middot; ${esc(a.date||a.type)}`:'');
+    return `<span class="rating">&#9733; ${esc(a.rating||a.info||'-')}</span>`+(a.date||a.type?` &middot; ${esc(a.date||a.type)}`:'');
   }
   const parts=[a.day,a.date,a.type].filter(Boolean);
-  return parts.length?esc(parts.join(' · ')):`<span class="rating">&#9733; ${esc(a.rating||a.info||'—')}</span>`;
+  return parts.length?esc(parts.join(' · ')):`<span class="rating">&#9733; ${esc(a.rating||a.info||'-')}</span>`;
 }
 
 function card(a,type='ongoing',kind='otakudesu',rankNum=0){
   const badge=type==='complete'?(a.episodes||a.info||'Complete'):(a.episode||a.info||'Ongoing');
   const title=cleanTitle(a.title);
-  return `<article class="card${rankNum?' rank-card':''}" data-url="${esc(a.url||'')}" data-kind="${esc(kind)}" data-slug="${esc(a.slug||'')}" onclick="cardGo(this)">
+  return `<article class="card${rankNum?' rank-card':''}" tabindex="0" role="button" aria-label="${esc(title)}" data-url="${esc(a.url||'')}" data-kind="${esc(kind)}" data-slug="${esc(a.slug||'')}" onclick="cardGo(this)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();cardGo(this)}">
     <div class="poster">${img(a.image,title)}<span class="poster-badge">${esc(badge)}</span>${rankNum?`<span class="rank-badge">TOP ${rankNum}</span>`:''}</div>
     <div class="card-body">
       <div class="card-title">${esc(title)}</div>
@@ -738,7 +739,7 @@ async function loadHome(){
             <button class="btn btn-secondary btn-hide-mobile" onclick="navClick('samehadaku',loadSamehadakuHome)">Mirror Samehadaku</button>
           </div>
         </div>
-        ${hero.image?`<div class="hero-media">${img(hero.image,hero.title)}</div>`:''}
+        ${hero.image?`<div class="hero-media">${img(hero.image,hero.title,true)}</div>`:''}
       </section>`:''}
       <section class="section">${head('Top 10 & Sedang Tayang','Episode terbaru setiap minggu',"navClick('ongoing',()=>loadOngoing(1))")}${rail(railOngoing,'ongoing','otakudesu',true)}</section>
       <section class="section">${head('Serial Tamat Siap Maraton','Tonton full episode sampai selesai',"navClick('complete',()=>loadComplete(1))")}${rail(completeList.slice(0,12),'complete','otakudesu',false)}</section>
@@ -911,7 +912,7 @@ async function loadDetail(url){
       <section class="section">
         ${head(`Daftar Episode (${e.length})`)}
         <div class="episodes">${e.map(x=>`
-          <div class="episode" data-url="${esc(x.url)}" onclick="loadEpisode(this.dataset.url)">
+          <div class="episode" tabindex="0" role="button" data-url="${esc(x.url)}" onclick="loadEpisode(this.dataset.url)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadEpisode(this.dataset.url)}">
             <span class="episode-play">${playIconSvg}</span>
             <span class="episode-info">
               <span class="episode-num">EPISODE ${esc(x.num)}</span>
@@ -1150,7 +1151,7 @@ async function playMirror(btn){
 
 function anibiScheduleCard(a){
   return `<article class="card" data-kind="anibi" data-slug="${esc(a.slug||a.id)}" onclick="loadAnibiDetail(this.dataset.slug)">
-    <div class="poster">${img(a.image,a.title)}<span class="poster-badge">Ep ${esc(a.last_episode?.label||'—')}</span></div>
+    <div class="poster">${img(a.image,a.title)}<span class="poster-badge">Ep ${esc(a.last_episode?.label||'-')}</span></div>
     <div class="card-body">
       <div class="card-title">${esc(a.title)}</div>
       <div class="meta">${a.airing_today?'Tayang hari ini':esc(a.day||'')}</div>
@@ -1204,7 +1205,7 @@ async function anibiSearch(forcedQ){
   const gen=view('anibiSearch',[q]);
   try{
     const d=await api(`/anibi/search?q=${encodeURIComponent(q)}`);
-    setView(gen,`<section class="section">${head(`Anibiplay · "${esc(q)}"`,`${d.count||0} dari ${d.total??d.count??0} hasil`)}${d.data?.length?`<div class="grid">${d.data.map(a=>`<article class="card" data-kind="anibi" data-slug="${esc(a.slug||a.id)}" onclick="loadAnibiDetail(this.dataset.slug)"><div class="poster">${img(a.image,a.title)}<span class="poster-badge">${esc(a.status||'—')}</span></div><div class="card-body"><div class="card-title">${esc(a.title)}</div><div class="meta"><span class="rating">&#9733; ${esc(a.rating||'—')}</span> &middot; ${esc(a.type||'')} &middot; ${esc(a.episodes??'')} ep</div></div></article>`).join('')}</div>`:'<div class="empty">Tidak ada hasil ditemukan.</div>'}</section>`);
+    setView(gen,`<section class="section">${head(`Anibiplay · "${esc(q)}"`,`${d.count||0} dari ${d.total??d.count??0} hasil`)}${d.data?.length?`<div class="grid">${d.data.map(a=>`<article class="card" data-kind="anibi" data-slug="${esc(a.slug||a.id)}" onclick="loadAnibiDetail(this.dataset.slug)"><div class="poster">${img(a.image,a.title)}<span class="poster-badge">${esc(a.status||'-')}</span></div><div class="card-body"><div class="card-title">${esc(a.title)}</div><div class="meta"><span class="rating">&#9733; ${esc(a.rating||'-')}</span> &middot; ${esc(a.type||'')} &middot; ${esc(a.episodes??'')} ep</div></div></article>`).join('')}</div>`:'<div class="empty">Tidak ada hasil ditemukan.</div>'}</section>`);
     scrollTo(0,0);
   }catch(e){
     setView(gen,`<div class="empty">${esc(e.message)}</div>`);

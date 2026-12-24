@@ -117,7 +117,7 @@ function kuroCard(m) {
   const ep = m?.nextAiringEpisode
     ? `Ep ${Math.max(1, m.nextAiringEpisode.episode - 1)}`
     : m?.episodes ? `${m.episodes} Ep` : (m?.format || 'ANIME');
-  return `<article class="nk-card" data-id="${esc(m.id)}" onclick="loadKuroDetail(Number(this.dataset.id))">
+  return `<article class="nk-card" tabindex="0" role="button" aria-label="${esc(title)}" data-id="${esc(m.id)}" onclick="loadKuroDetail(Number(this.dataset.id))" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadKuroDetail(Number(this.dataset.id))}">
     <div class="nk-poster">
       ${cover ? `<img src="${esc(cover)}" alt="${esc(title)}" loading="lazy" decoding="async">` : '<div class="nk-noimg">No image</div>'}
       <span class="nk-badge">${esc(ep)}</span>
@@ -128,13 +128,14 @@ function kuroCard(m) {
 }
 
 function kuroSearchBar(q = '', activeKind = 'trending') {
-  return `<section class="nk-hero">
+  const searchSvg = '<svg class="nk-search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+  return `<section class="nk-hero nk-hero-padded">
     <div class="nk-kicker">KUROANIME · ANILIST · EN / AR SUB</div>
     <h1>KuroAnime Streaming</h1>
     <p>Katalog AniList dengan stream HLS (SoftSub / HardSub / Dub) dari Miruro, HiAnime, ZokoAnime, dan ReAnime.</p>
     <div class="nk-search">
-      <span class="nk-search-ic">&#128269;</span>
-      <input id="kuroSearchInput" type="search" value="${esc(q)}" placeholder="Cari judul anime (English / Romaji)..." onkeydown="if(event.key==='Enter')kuroSearchGo()">
+      ${searchSvg}
+      <input id="kuroSearchInput" type="search" aria-label="Cari judul anime di KuroAnime" value="${esc(q)}" placeholder="Cari judul anime (English / Romaji)..." onkeydown="if(event.key==='Enter')kuroSearchGo()">
       <button class="btn btn-primary" onclick="kuroSearchGo()">Cari</button>
     </div>
     <div class="kuro-pills">
@@ -366,7 +367,7 @@ async function loadKuroWatch(anilistId, ep = 1) {
       </div>
       <section class="nk-section">
         <div class="nk-section-head">
-          <h2>${esc(title)} — Ep ${ep}</h2>
+          <h2>${esc(title)} (Ep ${ep})</h2>
           <span id="kuroStreamStatus">Mencari server stream...</span>
         </div>
         <div class="ai-stage kuro-stage" id="kuroStage">

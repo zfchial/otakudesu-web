@@ -83,7 +83,7 @@ function omCard(item) {
   const ep = String(omPick(item, ['episode', 'latest_episode', 'current_episode', 'total_episodes', 'status'])).trim();
   const score = omPick(item, ['score', 'rating', 'skor']);
   const sub = [omPick(item, ['type', 'format', 'day', 'release_day']), score ? `★ ${score}` : ''].filter(Boolean).join(' · ');
-  return `<article class="nk-card" data-id="${esc(id)}" onclick="loadOmnifyDetail(this.dataset.id)">
+  return `<article class="nk-card" tabindex="0" role="button" aria-label="${esc(title)}" data-id="${esc(id)}" onclick="loadOmnifyDetail(this.dataset.id)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadOmnifyDetail(this.dataset.id)}">
     <div class="nk-poster">
       ${img ? `<img src="${esc(img)}" alt="${esc(title)}" loading="lazy" decoding="async">` : '<div class="nk-noimg">No image</div>'}
       ${ep ? `<span class="nk-badge">${esc(ep)}</span>` : ''}
@@ -96,7 +96,7 @@ function omCard(item) {
 function omKeyBox() {
   const saved = omGetKey();
   return `<div class="nk-search" style="max-width:520px;margin:14px auto 0">
-    <input class="om-key-input" type="password" value="${esc(saved)}" placeholder="Tempel API Key OmnifyAnime..." onkeydown="if(event.key==='Enter')omSaveKey(this)">
+    <input class="om-key-input" type="password" aria-label="API Key OmnifyAnime" value="${esc(saved)}" placeholder="Tempel API Key OmnifyAnime..." onkeydown="if(event.key==='Enter')omSaveKey(this)">
     <button class="btn btn-primary" onclick="omSaveKey(this)">Simpan Key</button>
   </div>`;
 }
@@ -115,13 +115,14 @@ function omFallbackBar(msg = '') {
 }
 
 function omSearchBar(q = '', active = 'home') {
-  return `<section class="nk-hero">
+  const searchSvg = '<svg class="nk-search-ic" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>';
+  return `<section class="nk-hero nk-hero-padded">
     <div class="nk-kicker">OMNIFYANIME · SOURCE UTAMA</div>
     <h1>Streaming Anime</h1>
     <p>Katalog utama dari OmnifyAnime. OtakuDesu, Samehadaku, dan KuroAnime tersedia sebagai cadangan.</p>
     <div class="nk-search">
-      <span class="nk-search-ic">&#128269;</span>
-      <input id="omSearchInput" type="search" value="${esc(q)}" placeholder="Cari judul anime..." onkeydown="if(event.key==='Enter')omSearchGo()">
+      ${searchSvg}
+      <input id="omSearchInput" type="search" aria-label="Cari judul anime di OmnifyAnime" value="${esc(q)}" placeholder="Cari judul anime..." onkeydown="if(event.key==='Enter')omSearchGo()">
       <button class="btn btn-primary" onclick="omSearchGo()">Cari</button>
     </div>
     <div class="kuro-pills">

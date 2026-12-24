@@ -61,7 +61,33 @@ h1, h2, h3, h4 {
   color: var(--cream);
 }
 
-/* --- Topbar: editorial gradient that solidifies cleanly on scroll --- */
+/* Base interaction affordances (R-39) */
+a[href],
+button:not(:disabled),
+select:not(:disabled),
+summary,
+[role="button"] {
+  cursor: pointer;
+}
+
+:is(button, input, select):disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
+}
+
+/* Restraint on entrance animations to match MOTION 1 (hover states only, R-19) */
+.topbar,
+.hero,
+.card,
+.detail,
+.genre-intro,
+.auth-shell,
+.mobile-pills {
+  animation: none !important;
+  opacity: 1 !important;
+}
+
+/* --- Topbar: single glass surface (1 of max 2 under R-10) --- */
 .topbar {
   background: linear-gradient(180deg, rgba(11, 12, 14, 0.88) 0%, rgba(11, 12, 14, 0.62) 100%) !important;
   border-bottom: 1px solid var(--line) !important;
@@ -104,10 +130,10 @@ h1, h2, h3, h4 {
 
 .main-nav a {
   border-radius: 3px !important;
-  font-size: 11.5px !important;
+  font-size: 13px !important;
   font-weight: 500 !important;
-  letter-spacing: 0.14em !important;
-  text-transform: uppercase !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
   color: var(--muted) !important;
   padding: 8px 11px !important;
 }
@@ -164,10 +190,11 @@ h1, h2, h3, h4 {
   border: 1px solid var(--line-strong) !important;
   background: transparent !important;
   color: var(--muted) !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.1em !important;
-  text-transform: uppercase !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+  min-height: 40px !important;
 }
 
 .pill.active {
@@ -198,6 +225,29 @@ main {
   box-shadow: none !important;
 }
 
+.nk-hero-padded {
+  padding: 28px 28px 26px !important;
+  min-height: 0 !important;
+}
+
+.nk-hero-padded::after {
+  display: none !important;
+}
+
+.nk-search {
+  border-radius: 3px !important;
+  background: var(--surface) !important;
+  border: 1px solid var(--line-strong) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (max-width: 820px) {
+  .nk-hero-padded {
+    padding: 20px 16px !important;
+  }
+}
+
 .hero::before {
   background:
     linear-gradient(180deg, rgba(11, 12, 14, 0.25) 0%, rgba(11, 12, 14, 0.68) 60%, #0b0c0e 100%),
@@ -221,9 +271,9 @@ main {
   border-radius: 0 !important;
   color: var(--gold) !important;
   font-family: var(--font-body) !important;
-  font-size: 11px !important;
+  font-size: 11.5px !important;
   font-weight: 600 !important;
-  letter-spacing: 0.22em !important;
+  letter-spacing: 0.08em !important;
   text-transform: uppercase !important;
   margin-bottom: 12px !important;
 }
@@ -251,27 +301,27 @@ main {
   border: 1px solid var(--line-strong) !important;
   background: rgba(201, 164, 106, 0.1) !important;
   color: var(--gold) !important;
-  letter-spacing: 0.14em !important;
-  font-size: 10px !important;
+  letter-spacing: 0.06em !important;
+  font-size: 10.5px !important;
   font-weight: 600 !important;
 }
 
 .hero-media {
   border-radius: 3px !important;
   border: 1px solid var(--line-strong) !important;
-  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65) !important;
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55) !important;
 }
 
 /* --- KuroAnime Architectural Buttons --- */
 .btn {
   border-radius: 3px !important;
-  min-height: 42px;
+  min-height: 44px;
   font-family: var(--font-body) !important;
-  font-size: 11.5px !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
-  letter-spacing: 0.15em !important;
-  text-transform: uppercase !important;
-  transition: background 0.25s var(--ease), color 0.25s var(--ease), border-color 0.25s var(--ease) !important;
+  letter-spacing: 0.06em !important;
+  text-transform: none !important;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease) !important;
 }
 
 .btn-primary {
@@ -333,11 +383,14 @@ main {
   background: transparent !important;
   border: 1px solid var(--line-strong) !important;
   color: var(--cream) !important;
-  font-size: 11px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.14em !important;
-  text-transform: uppercase !important;
-  padding: 6px 13px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.03em !important;
+  text-transform: none !important;
+  padding: 7px 14px !important;
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
 }
 
 .section-head a:hover,
@@ -423,18 +476,19 @@ main {
   border: 1px solid var(--gold) !important;
 }
 
-/* Editorial poster badges */
+/* Editorial poster badges (solid dark backing, no extra glass blur under R-10) */
 .poster-badge,
 .nk-badge {
   border-radius: 2px !important;
-  background: rgba(11, 12, 14, 0.84) !important;
+  background: rgba(11, 12, 14, 0.9) !important;
   border: 1px solid rgba(242, 237, 230, 0.16) !important;
   color: #f2ede6 !important;
-  font-size: 10px !important;
+  font-size: 10.5px !important;
   font-weight: 600 !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
-  backdrop-filter: blur(6px);
+  letter-spacing: 0.04em !important;
+  text-transform: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* Outline editorial rank number like KuroAnime */
@@ -528,7 +582,7 @@ main {
 .episode-num,
 .kuro-ep b {
   color: var(--gold) !important;
-  letter-spacing: 0.12em !important;
+  letter-spacing: 0.06em !important;
   text-transform: uppercase !important;
 }
 
@@ -549,13 +603,29 @@ main {
   border: 1px solid var(--line-strong) !important;
   background: transparent !important;
   color: var(--body-text) !important;
-  font-size: 11.5px !important;
+  font-size: 12.5px !important;
   font-weight: 500 !important;
-  letter-spacing: 0.08em !important;
-  text-transform: uppercase !important;
-  padding: 7px 14px !important;
+  letter-spacing: 0.02em !important;
+  text-transform: none !important;
+  padding: 8px 14px !important;
+  min-height: 38px;
   cursor: pointer;
   transition: background 0.2s var(--ease), color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+
+@media (max-width: 820px) {
+  .kuro-pill,
+  .nk-srv,
+  .page-btn,
+  .pill,
+  .account-button,
+  .theme-toggle {
+    min-height: 44px !important;
+  }
+
+  .theme-toggle {
+    min-width: 44px !important;
+  }
 }
 
 .kuro-pill:hover,
@@ -612,10 +682,12 @@ main {
   display: none;
 }
 
-/* --- Footer & Bottom Nav --- */
+/* --- Footer, Bottom Nav & Surfaces (solid under R-10 glass dose cap) --- */
 footer {
   background: var(--bg-elevated) !important;
   border-top: 1px solid var(--line) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .footer-inner {
@@ -626,9 +698,8 @@ footer {
   border-radius: 2px !important;
   border: 1px solid var(--line) !important;
   background: transparent !important;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  font-size: 11px;
 }
 
 .brand-icon {
@@ -650,13 +721,12 @@ footer {
   color: var(--gold) !important;
 }
 
-.bottom-nav {
-  background: rgba(11, 12, 14, 0.94) !important;
-  border-top: 1px solid var(--line) !important;
-}
-
-[data-theme="light"] .bottom-nav {
-  background: rgba(244, 243, 240, 0.95) !important;
+.bottom-nav,
+.search-sheet {
+  background: var(--bg-elevated) !important;
+  border-color: var(--line) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .bnav-item.active {
@@ -672,6 +742,8 @@ footer {
   border: 1px solid var(--gold) !important;
   background: var(--bg-elevated) !important;
   color: var(--cream) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 /* --- Focus & Scrollbar --- */
