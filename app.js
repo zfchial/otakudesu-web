@@ -11,6 +11,10 @@ let activeSearchSource='otakudesu';
 let comicMode=false;
 let dramaMode=false;
 let scheduleDaysCache=[];
+let currentEpisodeList=[];
+let currentSamehadakuEpisodes=[];
+let watchTheater=localStorage.getItem('nanostream-theater')==='1';
+let watchSideCollapsed=false;
 
 const fallback='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 4"><rect width="3" height="4" fill="#18181b"/></svg>');
 const playIconSvg='<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>';
@@ -882,6 +886,157 @@ function sortMirrors(list){
   });
 }
 
+function isWatchTheater(){
+  return watchTheater;
+}
+
+function toggleTheaterMode(){
+  watchTheater=!watchTheater;
+  try{localStorage.setItem('nanostream-theater',watchTheater?'1':'0');}catch(e){}
+  document.querySelectorAll('.watch-shell').forEach(sh=>{
+    sh.classList.toggle('is-theater',watchTheater);
+  });
+  document.querySelectorAll('.watch-theater-btn').forEach(btn=>{
+    btn.setAttribute('aria-pressed',String(watchTheater));
+    btn.textContent=watchTheater?'Normal':'Theater';
+  });
+}
+
+function toggleEpisodeSidebar(){
+  watchSideCollapsed=!watchSideCollapsed;
+  document.querySelectorAll('.watch-shell').forEach(sh=>{
+    sh.classList.toggle('is-side-collapsed',watchSideCollapsed);
+  });
+  document.querySelectorAll('.watch-side-btn').forEach(btn=>{
+    btn.setAttribute('aria-expanded',String(!watchSideCollapsed));
+    btn.setAttribute('aria-label',watchSideCollapsed?'Buka daftar episode':'Tutup daftar episode');
+    btn.textContent=watchSideCollapsed?'Tampilkan Ep':'Sembunyikan Ep';
+  });
+}
+
+function watchShellClass(){
+  return `watch-shell${watchTheater?' is-theater':''}${watchSideCollapsed?' is-side-collapsed':''}`;
+}
+
+function watchToolbarHtml({title,subtitle,prevAttr,nextAttr,backHtml,extraHtml=''}){
+  return `<div class="watch-meta-bar">
+    <div class="watch-meta-info">
+      <h1>${esc(title)}</h1>
+      ${subtitle?`<p>${esc(subtitle)}</p>`:''}
+    </div>
+    <div class="watch-meta-actions">
+      ${extraHtml}
+      <button type="button" class="btn btn-secondary watch-btn watch-theater-btn" aria-pressed="${watchTheater}" onclick="toggleTheaterMode()" title="Mode Theater (T)">${watchTheater?'Normal':'Theater'}</button>
+      <button type="button" class="btn btn-secondary watch-btn watch-side-btn" aria-expanded="${!watchSideCollapsed}" aria-controls="watchSide" aria-label="${watchSideCollapsed?'Buka daftar episode':'Tutup daftar episode'}" onclick="toggleEpisodeSidebar()">${watchSideCollapsed?'Tampilkan Ep':'Sembunyikan Ep'}</button>
+    </div>
+  </div>
+  <div class="watch-nav-row">
+    <button type="button" class="page-btn" data-watch-prev ${prevAttr||'disabled'}>&larr; Ep Sblm</button>
+    ${backHtml||''}
+    <button type="button" class="page-btn" data-watch-next ${nextAttr||'disabled'}>Ep Lanjut &rarr;</button>
+  </div>`;
+}
+
+function watchEpisodeItemsHtml(items,activeKey,kind){
+  if(!items||!items.length)return '';
+  return items.map((x,idx)=>{
+    if(kind==='kuro'){
+      const active=Number(x.number)===Number(activeKey);
+      return `<button type="button" class="watch-ep-item${active?' active':''}"${active?' aria-current="true"':''} onclick="loadKuroWatch(${Number(x.anilistId||kuroState.anime?.id)},${Number(x.number)})"><b>EP ${esc(x.number)}</b><span>${esc(x.title||`Episode ${x.number}`)}</span></button>`;
+    }
+    if(kind==='omnify'){
+      const epId=omPick(x,['id','slug','episode_id','url']);
+      const num=omPick(x,['number','episode','ep'],idx+1);
+      const epTitle=omPick(x,['title','name'],`Episode ${num}`);
+      const active=String(epId)===String(activeKey);
+      return `<button type="button" class="watch-ep-item${active?' active':''}"${active?' aria-current="true"':''} data-ep="${esc(epId)}" onclick="loadOmnifyWatch(this.dataset.ep)"><b>EP ${esc(num)}</b><span>${esc(epTitle)}</span></button>`;
+    }
+    const handler=kind==='samehadaku'?'loadSamehadakuEpisode':'loadEpisode';
+    const clean=String(x.title||'').replace(/Subtitle Indonesia/i,'').trim();
+    const active=x.url&&activeKey&&String(x.url)===String(activeKey);
+    return `<button type="button" class="watch-ep-item${active?' active':''}"${active?' aria-current="true"':''} data-url="${esc(x.url)}" onclick="${handler}(this.dataset.url)"><b>EP ${esc(x.num||idx+1)}</b><span>${esc(clean)}</span>${x.date?`<small>${esc(x.date)}</small>`:''}</button>`;
+  }).join('');
+}
+
+function watchSideHtml(items,activeKey,kind,fallbackUrl='',fallbackFn='loadDetail'){
+  const listHtml=watchEpisodeItemsHtml(items,activeKey,kind);
+  return `<aside class="watch-side" id="watchSide" aria-label="Daftar episode">
+    <div class="watch-side-head">
+      <h2>Daftar Episode</h2>
+      <span>${items?.length?`${items.length} ep`:'Navigasi'}</span>
+    </div>
+    <div class="watch-ep-list" id="watchEpList">
+      ${listHtml||(fallbackUrl?`<div class="watch-side-empty"><p>Daftar episode sedang disiapkan.</p><button type="button" class="btn btn-secondary watch-btn" data-url="${esc(fallbackUrl)}" onclick="${fallbackFn}(this.dataset.url)">Lihat Semua Episode</button></div>`:'<div class="watch-side-empty"><p>Buka halaman detail anime untuk melihat semua episode.</p></div>')}
+    </div>
+  </aside>`;
+}
+
+async function hydrateWatchEpisodes(animeUrl,activeUrl,kind='otakudesu'){
+  if(!animeUrl)return;
+  try{
+    const ep=kind==='samehadaku'?`/samehadaku/anime?url=${encodeURIComponent(animeUrl)}`:`/detail?url=${encodeURIComponent(animeUrl)}`;
+    const r=await api(ep);
+    const eps=r?.data?.episodes||[];
+    if(!eps.length)return;
+    if(kind==='samehadaku')currentSamehadakuEpisodes=eps;
+    else currentEpisodeList=eps;
+    const listEl=document.getElementById('watchEpList');
+    const countEl=document.querySelector('#watchSide .watch-side-head span');
+    if(listEl)listEl.innerHTML=watchEpisodeItemsHtml(eps,activeUrl,kind);
+    if(countEl)countEl.textContent=`${eps.length} ep`;
+    const activeEl=listEl?.querySelector('[aria-current="true"]');
+    if(activeEl)activeEl.scrollIntoView({block:'nearest'});
+  }catch(e){}
+}
+
+function bindWatchShortcuts(){
+  if(window._watchKeysBound)return;
+  window._watchKeysBound=true;
+  document.addEventListener('keydown',ev=>{
+    if(ev.ctrlKey||ev.metaKey||ev.altKey)return;
+    const t=ev.target;
+    if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA'||t.isContentEditable))return;
+    const shell=document.querySelector('.watch-shell');
+    if(!shell)return;
+    const key=ev.key.toLowerCase();
+    // WCAG 2.1.4: single-key shortcuts run only while focus is inside the player shell.
+    const inPlayer=shell.contains(document.activeElement);
+    if(ev.shiftKey&&(key==='n'||key==='p')){
+      const sel=key==='n'?'[data-watch-next]':'[data-watch-prev]';
+      const btn=shell.querySelector(sel);
+      if(btn&&!btn.disabled){ev.preventDefault();btn.click();}
+      return;
+    }
+    if(!inPlayer)return;
+    if(key==='t'){
+      ev.preventDefault();
+      toggleTheaterMode();
+      return;
+    }
+    const video=shell.querySelector('video:not(.hidden)');
+    if(!video)return;
+    if(key==='k'||(key===' '&&t.tagName!=='BUTTON'&&t.tagName!=='A')){
+      ev.preventDefault();
+      if(video.paused)video.play().catch(()=>{});else video.pause();
+    }else if(key==='m'){
+      ev.preventDefault();
+      video.muted=!video.muted;
+    }else if(key==='f'){
+      ev.preventDefault();
+      const stage=video.closest('.player-frame, .kuro-stage')||video;
+      if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+      else stage.requestFullscreen?.().catch(()=>{});
+    }else if(ev.key==='ArrowLeft'){
+      ev.preventDefault();
+      video.currentTime=Math.max(0,(video.currentTime||0)-5);
+    }else if(ev.key==='ArrowRight'){
+      ev.preventDefault();
+      video.currentTime=Math.min(video.duration||Infinity,(video.currentTime||0)+5);
+    }
+  });
+}
+bindWatchShortcuts();
+
 async function loadDetail(url){
   if(!url)return;
   const gen=view('loadDetail',[url]);
@@ -890,6 +1045,7 @@ async function loadDetail(url){
     const d=await api(`/detail?url=${encodeURIComponent(url)}`);
     const i=d.data.info||{};
     const e=d.data.episodes||[];
+    currentEpisodeList=e;
     const genres=(i.Genre||'').split(',').map(x=>x.trim()).filter(Boolean);
     setView(gen,`
       <section class="detail">
@@ -943,27 +1099,42 @@ async function loadEpisode(url){
     window.currentWatch.episode=e.title||'';
     resetWatch();
     saveHistory(historyPayload({position_seconds:0,duration_seconds:null}));
+    const epTitle=String(e.title||'').replace(/Subtitle Indonesia/i,'').trim();
+    const animeDetailUrl=n.all_episodes||currentAnimeUrl;
+    const hasCachedList=currentEpisodeList.some(x=>x.url===url);
+    const mirrorHtml=Object.entries(m).filter(([,ls])=>ls&&ls.length).map(([q,ls],qi)=>`<div class="quality"><span>${esc(q)}</span>${sortMirrors(ls).map((x,mi)=>{const act=qi===0&&mi===0&&e.default_embed;return `<button type="button" class="mirror${act?' active':''}" aria-pressed="${act?'true':'false'}" data-id="${esc(x.post_id)}" data-i="${esc(x.mirror_index)}" data-q="${esc(x.quality)}" onclick="loadMirror(this)">${esc(x.name)}</button>`;}).join('')}</div>`).join('');
     setView(gen,`
-      <div class="player-wrap">
-        <div class="player">
-          <div class="player-frame" id="player">${e.default_embed?`<iframe src="${esc(e.default_embed)}" allowfullscreen referrerpolicy="no-referrer"></iframe>`:'<div class="empty">Pilih mirror streaming di bawah.</div>'}</div>
-          <div class="mirrors">${Object.entries(m).filter(([,ls])=>ls&&ls.length).map(([q,ls],qi)=>`<div class="quality"><span>${esc(q)}</span>${sortMirrors(ls).map((x,mi)=>`<button class="mirror${qi===0&&mi===0&&e.default_embed?' active':''}" data-id="${esc(x.post_id)}" data-i="${esc(x.mirror_index)}" data-q="${esc(x.quality)}" onclick="loadMirror(this)">${esc(x.name)}</button>`).join('')}</div>`).join('')}</div>
+      <div class="${watchShellClass()}" tabindex="-1">
+        <div class="watch-main">
+          <div class="player-wrap">
+            <div class="player">
+              <div class="player-frame" id="player">${e.default_embed?`<iframe src="${esc(e.default_embed)}" allowfullscreen referrerpolicy="no-referrer"></iframe>`:'<div class="empty">Pilih mirror streaming di bawah.</div>'}</div>
+            </div>
+          </div>
+          ${!playable?watchToolbarHtml({
+            title:'Episode tidak tersedia',
+            subtitle:'Mirror streaming untuk episode ini belum aktif. Pilih episode lain dari daftar.',
+            prevAttr:n.prev?`data-url="${esc(n.prev)}" onclick="loadEpisode(this.dataset.url)"`:'',
+            nextAttr:n.next?`data-url="${esc(n.next)}" onclick="loadEpisode(this.dataset.url)"`:'',
+            backHtml:`<button type="button" class="btn btn-secondary watch-btn" data-url="${esc(animeDetailUrl)}" onclick="loadDetail(this.dataset.url)">Semua Ep</button>`
+          }):watchToolbarHtml({
+            title:epTitle,
+            subtitle:'Pilih kualitas atau server lain jika pemutaran lambat',
+            prevAttr:n.prev?`data-url="${esc(n.prev)}" onclick="loadEpisode(this.dataset.url)"`:'',
+            nextAttr:n.next?`data-url="${esc(n.next)}" onclick="loadEpisode(this.dataset.url)"`:'',
+            backHtml:`<button type="button" class="btn btn-secondary watch-btn" data-url="${esc(animeDetailUrl)}" onclick="loadDetail(this.dataset.url)">Semua Ep</button>`,
+            extraHtml:`<button type="button" class="btn btn-secondary watch-btn" data-url="${esc(url)}" onclick="loadSamehadaku(this.dataset.url)">Mirror Samehadaku</button>`
+          })}
+          ${mirrorHtml?`<div class="mirrors watch-mirrors">${mirrorHtml}</div>`:''}
+          ${downloadBlock(e.downloads)}
         </div>
-      </div>
-      ${!playable?`<div class="episode-meta-bar"><div><h1>Episode tidak tersedia</h1><p>Mirror streaming untuk episode ini belum aktif. Pilih episode lain dari daftar halaman anime.</p></div><button class="btn btn-secondary" data-url="${esc(n.all_episodes||currentAnimeUrl)}" onclick="loadDetail(this.dataset.url)">Lihat Daftar Episode</button></div>`:''}
-      ${playable?`<div class="episode-meta-bar">
-        <div>
-          <h1>${esc(String(e.title||'').replace(/Subtitle Indonesia/i,'').trim())}</h1>
-          <p>Pilih kualitas atau server lain jika pemutaran lambat</p>
-        </div>
-        <button class="btn btn-secondary" data-url="${esc(url)}" onclick="loadSamehadaku(this.dataset.url)">Mirror Samehadaku</button>
-      </div>`:''}
-      <div class="episode-nav">
-        <button class="page-btn" ${n.prev?`data-url="${esc(n.prev)}" onclick="loadEpisode(this.dataset.url)"`:'disabled'}>&larr; Ep Sblm</button>
-        <button class="btn btn-secondary" data-url="${esc(n.all_episodes||currentAnimeUrl)}" onclick="loadDetail(this.dataset.url)">Semua Ep</button>
-        <button class="page-btn" ${n.next?`data-url="${esc(n.next)}" onclick="loadEpisode(this.dataset.url)"`:'disabled'}>Ep Lanjut &rarr;</button>
-      </div>
-      ${downloadBlock(e.downloads)}`);
+        ${watchSideHtml(hasCachedList?currentEpisodeList:[],url,'otakudesu',animeDetailUrl,'loadDetail')}
+      </div>`);
+    if(!hasCachedList&&animeDetailUrl)hydrateWatchEpisodes(animeDetailUrl,url,'otakudesu');
+    else{
+      const activeEl=document.querySelector('#watchEpList [aria-current="true"]');
+      if(activeEl)activeEl.scrollIntoView({block:'nearest'});
+    }
     upgradePlayer(e.default_embed);
     trackPassiveWatch();
     scrollTo(0,0);
@@ -974,8 +1145,9 @@ async function loadEpisode(url){
 
 async function loadMirror(btn){
   const id=btn.dataset.id,index=btn.dataset.i,q=btn.dataset.q;
-  document.querySelectorAll('.mirror').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.mirror').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});
   btn.classList.add('active');
+  btn.setAttribute('aria-pressed','true');
   const p=document.getElementById('player');
   p.innerHTML='<div class="empty">Memuat mirror...</div>';
   try{
@@ -1031,6 +1203,7 @@ async function loadSamehadakuAnime(url){
   try{
     const r=await api(`/samehadaku/anime?url=${encodeURIComponent(url)}`);
     const d=r.data||{},i=d.info||{},eps=d.episodes||[];
+    currentSamehadakuEpisodes=eps;
     setView(gen,`
       <section class="detail ${i.image?'':'no-poster'}">
         ${i.image?`<img class="detail-poster" src="${esc(i.image)}" alt="${esc(i.title||'')}" onerror="this.onerror=null;this.src='${fallback}'">`:''}
@@ -1048,7 +1221,7 @@ async function loadSamehadakuAnime(url){
       <section class="section">
         ${head(`Daftar Episode (${eps.length})`)}
         <div class="episodes">${eps.map(x=>`
-          <div class="episode" data-url="${esc(x.url)}" onclick="loadSamehadakuEpisode(this.dataset.url)">
+          <div class="episode" tabindex="0" role="button" data-url="${esc(x.url)}" onclick="loadSamehadakuEpisode(this.dataset.url)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();loadSamehadakuEpisode(this.dataset.url)}">
             <span class="episode-play">${playIconSvg}</span>
             <span class="episode-info">
               <span class="episode-num">EPISODE ${esc(x.num)}</span>
@@ -1077,7 +1250,7 @@ async function loadSamehadakuEpisode(url){
 }
 
 function mirrorBtn(x,isActive=false){
-  return `<button class="mirror${isActive?' active':''}" data-url="${esc(x.url||x.embed_url||'')}" data-id="${esc(x.post_id||'')}" data-i="${esc(x.mirror_index??'')}" data-q="${esc(x.quality||'')}" onclick="playMirror(this)">${esc(x.name||'Mirror')}</button>`;
+  return `<button type="button" class="mirror${isActive?' active':''}" aria-pressed="${isActive?'true':'false'}" data-url="${esc(x.url||x.embed_url||'')}" data-id="${esc(x.post_id||'')}" data-i="${esc(x.mirror_index??'')}" data-q="${esc(x.quality||'')}" onclick="playMirror(this)">${esc(x.name||'Mirror')}</button>`;
 }
 
 function mirrorGroups(m){
@@ -1104,34 +1277,42 @@ function episodeShell(e,source,origin){
   const embed=e.embed_url||e.default_embed||first?.embed_url||first?.url||'';
   const goto=source==='samehadaku'?'loadSamehadakuEpisode':'loadEpisode';
   const back=source==='samehadaku'?'loadSamehadakuHome':'loadHome';
-  const originBtn=origin?`<button class="btn btn-secondary" data-url="${esc(origin)}" onclick="loadEpisode(this.dataset.url)">Kembali ke OtakuDesu</button>`:'';
-  window.currentWatch={episode_url:e.url||'',anime_url:e.anime_url||currentAnimeUrl,title:e.title||'',episode:String(e.matched_episode||e.title||''),source};
+  const originBtn=origin?`<button type="button" class="btn btn-secondary watch-btn" data-url="${esc(origin)}" onclick="loadEpisode(this.dataset.url)">Kembali ke OtakuDesu</button>`:'';
+  const epTitle=String(e.title||'').replace(/Subtitle Indonesia/i,'').trim();
+  const sub=source==='samehadaku'?`Samehadaku · tema ${e.theme||'li'}${e.matched_episode?` · episode ${e.matched_episode}`:''}${e.anime_title?` · ${e.anime_title}`:''}`:'OtakuDesu';
+  const sideItems=source==='samehadaku'?(currentSamehadakuEpisodes.some(x=>x.url===e.url)?currentSamehadakuEpisodes:[]):currentEpisodeList;
+  const fallbackUrl=source==='samehadaku'?(e.anime_url||''):(e.anime_url||currentAnimeUrl);
+  const fallbackFn=source==='samehadaku'?'loadSamehadakuAnime':'loadDetail';
+  const mirrorHtml=mirrorGroups(m);
+  window.currentWatch={episode_url:e.url||'',anime_url:fallbackUrl,title:e.title||'',episode:String(e.matched_episode||e.title||''),source};
   resetWatch();
   saveHistory(historyPayload({position_seconds:0,duration_seconds:null}));
   return `
-    <div class="player-wrap">
-      <div class="player">
-        <div class="player-frame" id="player">${embed?`<iframe src="${esc(embed)}" allowfullscreen referrerpolicy="no-referrer"></iframe>`:'<div class="empty">Pilih mirror streaming di bawah.</div>'}</div>
-        <div class="mirrors">${mirrorGroups(m)}</div>
+    <div class="${watchShellClass()}" tabindex="-1">
+      <div class="watch-main">
+        <div class="player-wrap">
+          <div class="player">
+            <div class="player-frame" id="player">${embed?`<iframe src="${esc(embed)}" allowfullscreen referrerpolicy="no-referrer"></iframe>`:'<div class="empty">Pilih mirror streaming di bawah.</div>'}</div>
+          </div>
+        </div>
+        ${watchToolbarHtml({
+          title:epTitle,
+          subtitle:sub,
+          prevAttr:n.prev?`data-url="${esc(n.prev)}" onclick="${goto}(this.dataset.url)"`:'',
+          nextAttr:n.next?`data-url="${esc(n.next)}" onclick="${goto}(this.dataset.url)"`:'',
+          backHtml:originBtn||`<button type="button" class="btn btn-secondary watch-btn" onclick="${back}()">${source==='samehadaku'?'Katalog':'Beranda'}</button>`
+        })}
+        ${mirrorHtml?`<div class="mirrors watch-mirrors">${mirrorHtml}</div>`:''}
+        ${downloadBlock(e.downloads)}
       </div>
-    </div>
-    <div class="episode-meta-bar">
-      <div>
-        <h1>${esc(String(e.title||'').replace(/Subtitle Indonesia/i,'').trim())}</h1>
-        <p>${source==='samehadaku'?`Samehadaku · tema ${esc(e.theme||'li')}${e.matched_episode?` · episode ${esc(e.matched_episode)}`:''}${e.anime_title?` · ${esc(e.anime_title)}`:''}`:'OtakuDesu'}</p>
-      </div>
-    </div>
-    <div class="episode-nav">
-      <button class="page-btn" ${n.prev?`data-url="${esc(n.prev)}" onclick="${goto}(this.dataset.url)"`:'disabled'}>&larr; Ep Sblm</button>
-      ${originBtn||`<button class="btn btn-secondary" onclick="${back}()">${source==='samehadaku'?'Katalog':'Beranda'}</button>`}
-      <button class="page-btn" ${n.next?`data-url="${esc(n.next)}" onclick="${goto}(this.dataset.url)"`:'disabled'}>Ep Lanjut &rarr;</button>
-    </div>
-    ${downloadBlock(e.downloads)}`;
+      ${watchSideHtml(sideItems,e.url||'',source,fallbackUrl,fallbackFn)}
+    </div>`;
 }
 
 async function playMirror(btn){
-  document.querySelectorAll('.mirror').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.mirror').forEach(x=>{x.classList.remove('active');x.setAttribute('aria-pressed','false');});
   btn.classList.add('active');
+  btn.setAttribute('aria-pressed','true');
   const p=document.getElementById('player');
   if(!p)return;
   p.innerHTML='<div class="empty">Memuat mirror...</div>';

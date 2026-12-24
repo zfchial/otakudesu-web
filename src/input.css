@@ -33,11 +33,8 @@
   --font-logo: "Outfit", "Figtree", sans-serif;
 }
 
-/* ==========================================================================
-   KuroAnime Editorial Design System
-   Dark: #0B0C0E obsidian + #F2EDE6 warm cream + #C9A46A champagne gold
-   Light: #F4F3F0 warm mist + #121A24 ink + #765A3A warm bronze
-   ========================================================================== */
+/* Dark: #0b0c0e obsidian, #f2ede6 warm cream, #c9a46a champagne gold. */
+/* Light: #f4f3f0 warm mist, #121a24 ink, #765a3a warm bronze. */
 
 html {
   scroll-behavior: smooth;
@@ -87,7 +84,7 @@ summary,
   opacity: 1 !important;
 }
 
-/* --- Topbar: single glass surface (1 of max 2 under R-10) --- */
+/* Single glass surface (1 of max 2 under R-10) */
 .topbar {
   background: linear-gradient(180deg, rgba(11, 12, 14, 0.88) 0%, rgba(11, 12, 14, 0.62) 100%) !important;
   border-bottom: 1px solid var(--line) !important;
@@ -204,19 +201,19 @@ summary,
   box-shadow: none !important;
 }
 
-/* --- Main container --- */
 main {
   max-width: 1440px !important;
+  min-height: calc(100dvh - 160px) !important;
   padding: 28px 28px 80px !important;
 }
 
 @media (max-width: 820px) {
   main {
-    padding: 16px 16px calc(var(--bnav-h) + 32px) !important;
+    min-height: 0 !important;
+    padding: 16px 16px calc(var(--bnav-h) + env(safe-area-inset-bottom, 0px) + 32px) !important;
   }
 }
 
-/* --- Editorial Hero (Home & Modules) --- */
 .hero,
 .nk-hero {
   border-radius: 4px !important;
@@ -312,7 +309,6 @@ main {
   box-shadow: 0 20px 44px rgba(0, 0, 0, 0.55) !important;
 }
 
-/* --- KuroAnime Architectural Buttons --- */
 .btn {
   border-radius: 3px !important;
   min-height: 44px;
@@ -352,7 +348,6 @@ main {
   transform: none !important;
 }
 
-/* --- Section Headings (Tenor Sans + subtle gold rule) --- */
 .section-head,
 .nk-section-head {
   padding-bottom: 12px;
@@ -401,7 +396,6 @@ main {
   transform: none !important;
 }
 
-/* --- KuroAnime Borderless Gallery Cards + Inset Frame Hover --- */
 .card,
 .nk-card {
   background: transparent !important;
@@ -440,7 +434,7 @@ main {
   filter: brightness(0.86) !important;
 }
 
-/* Signature KuroAnime inset hairline frame appearing on hover */
+/* Inset frame on hover (opacity-only transition) */
 .poster::before,
 .nk-poster::before {
   content: "" !important;
@@ -530,7 +524,6 @@ main {
   color: var(--muted) !important;
 }
 
-/* --- Detail & Episode Cards --- */
 .detail,
 .nk-detail,
 .genre-intro,
@@ -586,7 +579,6 @@ main {
   text-transform: uppercase !important;
 }
 
-/* --- Filter pills, chips & servers --- */
 .kuro-pills {
   display: flex;
   flex-wrap: wrap;
@@ -598,7 +590,8 @@ main {
 .nk-srv,
 .chip,
 .nk-tag,
-.page-btn {
+.page-btn,
+.mirror {
   border-radius: 3px !important;
   border: 1px solid var(--line-strong) !important;
   background: transparent !important;
@@ -617,14 +610,57 @@ main {
   .kuro-pill,
   .nk-srv,
   .page-btn,
+  .mirror,
   .pill,
   .account-button,
-  .theme-toggle {
+  .theme-toggle,
+  .sheet-back,
+  .sheet-go,
+  .src-chip,
+  .quick-tags button,
+  .hero-actions .btn,
+  .episode-nav .page-btn,
+  .episode-nav .btn,
+  .bnav-item,
+  .watch-btn {
     min-height: 44px !important;
   }
 
-  .theme-toggle {
+  .theme-toggle,
+  .sheet-back,
+  .bnav-item {
     min-width: 44px !important;
+  }
+
+  /* Prevent iOS Safari auto-zoom on focus */
+  .search-sheet-head input {
+    height: 44px !important;
+    font-size: 16px !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .ai-eps {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)) !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .rail {
+    grid-auto-columns: 46% !important;
+  }
+}
+
+@media (min-width: 821px) and (max-width: 1100px) {
+  .main-nav {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none;
+    gap: 2px;
+  }
+
+  .main-nav::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -632,10 +668,302 @@ main {
 .kuro-pill.active,
 .nk-srv:hover,
 .nk-srv.active,
+.mirror:hover,
+.mirror.active,
 .page-btn:hover:not(:disabled) {
   background: var(--gold) !important;
   color: var(--accent-fg) !important;
   border-color: var(--gold) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}
+
+.mirror {
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+
+/* Unified desktop two-column watch layout */
+.watch-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.watch-shell:focus {
+  outline: none;
+}
+
+.watch-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.watch-shell .player-wrap {
+  margin: 0 !important;
+}
+
+.watch-shell .player {
+  border-radius: 4px !important;
+  border: 1px solid var(--line) !important;
+  box-shadow: none !important;
+  background: #050507 !important;
+  animation: none !important;
+}
+
+.watch-shell .player-frame,
+.watch-shell .kuro-stage {
+  aspect-ratio: 16 / 9;
+  max-height: calc(100dvh - 180px);
+  width: 100%;
+  background: #050507;
+}
+
+.watch-meta-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.watch-meta-info {
+  min-width: 0;
+  flex: 1 1 280px;
+}
+
+.watch-meta-info h1 {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 2.2vw, 26px);
+  font-weight: 400;
+  line-height: 1.25;
+  margin: 0 0 4px;
+  color: var(--cream);
+}
+
+.watch-meta-info p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.watch-meta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.watch-btn {
+  min-height: 40px;
+  padding: 0 14px !important;
+  font-size: 12.5px !important;
+}
+
+.watch-btn[aria-pressed="true"] {
+  background: var(--gold) !important;
+  color: var(--accent-fg) !important;
+  border-color: var(--gold) !important;
+}
+
+.watch-nav-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 8px;
+  align-items: center;
+}
+
+.watch-mirrors,
+.watch-servers-panel {
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 4px !important;
+  padding: 14px 16px !important;
+}
+
+.watch-servers-panel .nk-section-head {
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+}
+
+.watch-servers-panel .nk-section-head h2 {
+  font-size: 16px !important;
+}
+
+.nk-section-sub {
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.watch-side {
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  overflow: hidden;
+  max-height: 420px;
+}
+
+.watch-side-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.watch-side-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-family: var(--font-display);
+  color: var(--cream);
+}
+
+.watch-side-head span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.watch-ep-list {
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  gap: 4px;
+}
+
+.watch-ep-item {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
+  text-align: left;
+  padding: 10px 12px;
+  min-height: 48px;
+  border: 1px solid transparent;
+  border-left: 2px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--body-text);
+  transition: background 0.16s var(--ease), border-color 0.16s var(--ease), color 0.16s var(--ease);
+}
+
+.watch-ep-item:hover {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--cream);
+}
+
+.watch-ep-item.active {
+  background: var(--gold-soft);
+  border-color: var(--line-strong);
+  border-left-color: var(--gold);
+  color: var(--cream);
+}
+
+.watch-ep-item b {
+  grid-row: 1 / 3;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.watch-ep-item span {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.watch-ep-item small {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.watch-side-empty {
+  padding: 18px 14px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+}
+
+.watch-side-empty p {
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .watch-shell {
+    grid-template-columns: minmax(0, 1fr) 360px;
+    gap: 24px;
+  }
+
+  .watch-side {
+    position: sticky;
+    top: 84px;
+    max-height: calc(100dvh - 112px);
+  }
+
+  .watch-shell.is-theater {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .watch-shell.is-theater .watch-side {
+    position: static;
+    max-height: 360px;
+  }
+
+  .watch-shell.is-theater .player-frame,
+  .watch-shell.is-theater .kuro-stage {
+    max-height: calc(100dvh - 150px);
+  }
+
+  .watch-shell.is-side-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .watch-shell.is-side-collapsed .watch-side {
+    display: none;
+  }
+}
+
+.watch-shell.is-side-collapsed .watch-side {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .watch-shell .player-wrap {
+    margin: -16px -16px 0 !important;
+  }
+
+  .watch-shell .player,
+  .watch-shell .kuro-stage {
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-top: 0 !important;
+    border-radius: 0 !important;
+  }
+
+  .watch-theater-btn,
+  .watch-side-btn {
+    display: none !important;
+  }
 }
 
 .kuro-eps {
@@ -682,7 +1010,6 @@ main {
   display: none;
 }
 
-/* --- Footer, Bottom Nav & Surfaces (solid under R-10 glass dose cap) --- */
 footer {
   background: var(--bg-elevated) !important;
   border-top: 1px solid var(--line) !important;
@@ -746,7 +1073,6 @@ footer {
   -webkit-backdrop-filter: none !important;
 }
 
-/* --- Focus & Scrollbar --- */
 :is(a, button, input, select):focus-visible {
   outline: 1.5px solid var(--gold);
   outline-offset: 2px;

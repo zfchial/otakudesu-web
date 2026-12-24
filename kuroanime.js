@@ -359,33 +359,38 @@ async function loadKuroWatch(anilistId, ep = 1) {
     kuroState.streams = [];
     kuroState.subtitles = [];
 
+    const sideItems = (kuroState.episodes || []).map(x => ({ ...x, anilistId: m.id }));
     setView(gen, `
       <div class="nk-crumb">
-        <button onclick="loadKuroDetail(${m.id})">&#8592; ${esc(title)}</button>
+        <button type="button" onclick="loadKuroDetail(${m.id})">&#8592; ${esc(title)}</button>
         <span>/</span>
         <span>Episode ${ep}</span>
       </div>
-      <section class="nk-section">
-        <div class="nk-section-head">
-          <h2>${esc(title)} (Ep ${ep})</h2>
-          <span id="kuroStreamStatus">Mencari server stream...</span>
+      <div class="${watchShellClass()}" tabindex="-1">
+        <div class="watch-main">
+          <div class="ai-stage kuro-stage" id="kuroStage">
+            <video id="kuroVideo" controls playsinline crossorigin="anonymous" class="hidden"></video>
+            <iframe id="kuroFrame" src="" allowfullscreen="true" frameborder="0" title="KuroAnime Player" class="hidden"></iframe>
+            <div class="nk-idle" id="kuroIdle"><span>&#9654;</span><p>Mengambil daftar server stream...</p></div>
+          </div>
+          ${watchToolbarHtml({
+            title: `${title} (Ep ${ep})`,
+            subtitle: 'KuroAnime',
+            prevAttr: ep > 1 ? `onclick="loadKuroWatch(${m.id},${Math.max(1, ep - 1)})"` : '',
+            nextAttr: (!totalEps || ep < totalEps) ? `onclick="loadKuroWatch(${m.id},${ep + 1})"` : '',
+            backHtml: `<button type="button" class="btn btn-secondary watch-btn" onclick="loadKuroDetail(${m.id})">Detail</button>`
+          })}
+          <section class="watch-servers-panel">
+            <div class="nk-section-head"><h2>Pilih Server</h2><span id="kuroStreamStatus">Mencari server stream...</span></div>
+            <div class="nk-section-sub" id="kuroSubCount"></div>
+            <div class="nk-servers" id="kuroServers"><div class="nk-empty">Memuat server...</div></div>
+          </section>
         </div>
-        <div class="ai-stage kuro-stage" id="kuroStage">
-          <video id="kuroVideo" controls playsinline crossorigin="anonymous" class="hidden"></video>
-          <iframe id="kuroFrame" src="" allowfullscreen="true" frameborder="0" title="KuroAnime Player" class="hidden"></iframe>
-          <div class="nk-idle" id="kuroIdle"><span>&#9654;</span><p>Mengambil daftar server stream...</p></div>
-        </div>
-        <div class="nk-pager" style="margin-top:12px">
-          <button class="btn btn-secondary" ${ep <= 1 ? 'disabled' : ''} onclick="loadKuroWatch(${m.id},${Math.max(1, ep - 1)})">&#8592; Ep Sebelumnya</button>
-          <span>Ep ${ep}</span>
-          <button class="btn btn-secondary" ${totalEps && ep >= totalEps ? 'disabled' : ''} onclick="loadKuroWatch(${m.id},${ep + 1})">Ep Berikutnya &#8594;</button>
-        </div>
-      </section>
-      <section class="nk-section">
-        <div class="nk-section-head"><h2>Pilih Server</h2><span id="kuroSubCount"></span></div>
-        <div class="nk-servers" id="kuroServers"><div class="nk-empty">Memuat server...</div></div>
-      </section>
+        ${watchSideHtml(sideItems, ep, 'kuro')}
+      </div>
     `);
+    const activeEl = document.querySelector('#watchEpList [aria-current="true"]');
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
     scrollTo(0, 0);
 
     const titles = kuroTitles(m);
@@ -472,7 +477,7 @@ function kuroRenderServers() {
   box.innerHTML = kuroState.streams.map((s, i) => {
     const typeLabel = s.type === 'softsub' ? 'SoftSub' : s.type === 'sub' ? 'HardSub' : s.type === 'dub' ? 'Dub' : (s.type || '');
     const label = [s.sourceName || s.source || `Server ${i + 1}`, typeLabel, s.lang && s.lang !== 'en' ? s.lang.toUpperCase() : ''].filter(Boolean).join(' · ');
-    return `<button class="nk-srv" data-idx="${i}" onclick="kuroPlay(${i})">${esc(label)}</button>`;
+    return `<button type="button" class="nk-srv" aria-pressed="false" data-idx="${i}" onclick="kuroPlay(${i})">${esc(label)}</button>`;
   }).join('');
 }
 
@@ -487,7 +492,7 @@ async function kuroPlay(idx) {
   const stage = document.getElementById('kuroStage');
   if (!video || !frame) return;
 
-  document.querySelectorAll('#kuroServers .nk-srv').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.querySelectorAll('#kuroServers .nk-srv').forEach((b, i) => { b.classList.toggle('active', i === idx); b.setAttribute('aria-pressed', String(i === idx)); });
   stage?.classList.add('playing');
   if (idle) idle.classList.add('hidden');
 

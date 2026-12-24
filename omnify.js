@@ -390,30 +390,45 @@ async function loadOmnifyWatch(epId) {
     const info = d?.data || d;
     const title = String(omPick(info, ['title', 'name', 'episode_title'], omnifyState.detail?.info?.title || epId));
     const backId = omnifyState.detail?.id || '';
+    const sideEps = omnifyState.detail?.eps || [];
+    const curIdx = sideEps.findIndex(x => String(omPick(x, ['id', 'slug', 'episode_id', 'url'])) === String(epId));
+    const prevEp = curIdx > 0 ? omPick(sideEps[curIdx - 1], ['id', 'slug', 'episode_id', 'url']) : '';
+    const nextEp = curIdx >= 0 && curIdx < sideEps.length - 1 ? omPick(sideEps[curIdx + 1], ['id', 'slug', 'episode_id', 'url']) : '';
 
     setView(gen, `
       <div class="nk-crumb">
-        ${backId ? `<button data-id="${esc(backId)}" onclick="loadOmnifyDetail(this.dataset.id)">&#8592; Detail</button>` : '<button onclick="loadOmnifyHome()">&#8592; OmnifyAnime</button>'}
+        ${backId ? `<button type="button" data-id="${esc(backId)}" onclick="loadOmnifyDetail(this.dataset.id)">&#8592; Detail</button>` : '<button type="button" onclick="loadOmnifyHome()">&#8592; OmnifyAnime</button>'}
         <span>/</span>
         <span>Pemutar</span>
       </div>
-      <section class="nk-section">
-        <div class="nk-section-head"><h2>${esc(title)}</h2><span>${streams.length} server</span></div>
-        <div class="ai-stage kuro-stage" id="omStage">
-          <video id="omVideo" controls playsinline class="hidden"></video>
-          <iframe id="omFrame" src="" allowfullscreen="true" frameborder="0" title="OmnifyAnime Player" class="hidden"></iframe>
-          <div class="nk-idle" id="omIdle"><span>&#9654;</span><p>Pilih server untuk memutar</p></div>
+      <div class="${watchShellClass()}" tabindex="-1">
+        <div class="watch-main">
+          <div class="ai-stage kuro-stage" id="omStage">
+            <video id="omVideo" controls playsinline class="hidden"></video>
+            <iframe id="omFrame" src="" allowfullscreen="true" frameborder="0" title="OmnifyAnime Player" class="hidden"></iframe>
+            <div class="nk-idle" id="omIdle"><span>&#9654;</span><p>Pilih server untuk memutar</p></div>
+          </div>
+          ${watchToolbarHtml({
+            title,
+            subtitle: `OmnifyAnime · ${streams.length} server`,
+            prevAttr: prevEp ? `data-ep="${esc(prevEp)}" onclick="loadOmnifyWatch(this.dataset.ep)"` : '',
+            nextAttr: nextEp ? `data-ep="${esc(nextEp)}" onclick="loadOmnifyWatch(this.dataset.ep)"` : '',
+            backHtml: backId ? `<button type="button" class="btn btn-secondary watch-btn" data-id="${esc(backId)}" onclick="loadOmnifyDetail(this.dataset.id)">Detail</button>` : `<button type="button" class="btn btn-secondary watch-btn" onclick="loadOmnifyHome()">Katalog</button>`
+          })}
+          <section class="watch-servers-panel">
+            <div class="nk-section-head"><h2>Pilih Server</h2><span>${streams.length} server</span></div>
+            <div class="nk-servers" id="omServers">
+              ${streams.length
+                ? streams.map((s, i) => `<button type="button" class="nk-srv ${i === 0 ? 'active' : ''}" aria-pressed="${i === 0 ? 'true' : 'false'}" onclick="omPlay(${i})">${esc(s.label)}</button>`).join('')
+                : '<div class="nk-empty">Tidak ada server stream untuk episode ini.</div>'}
+            </div>
+          </section>
         </div>
-      </section>
-      <section class="nk-section">
-        <div class="nk-section-head"><h2>Pilih Server</h2></div>
-        <div class="nk-servers" id="omServers">
-          ${streams.length
-            ? streams.map((s, i) => `<button class="nk-srv ${i === 0 ? 'active' : ''}" onclick="omPlay(${i})">${esc(s.label)}</button>`).join('')
-            : '<div class="nk-empty">Tidak ada server stream untuk episode ini.</div>'}
-        </div>
-      </section>
+        ${watchSideHtml(sideEps, epId, 'omnify')}
+      </div>
     `);
+    const activeEl = document.querySelector('#watchEpList [aria-current="true"]');
+    if (activeEl) activeEl.scrollIntoView({ block: 'nearest' });
     scrollTo(0, 0);
     if (streams.length) omPlay(0);
   } catch (e) {
@@ -431,7 +446,7 @@ function omPlay(idx) {
   const stage = document.getElementById('omStage');
   if (!video || !frame) return;
 
-  document.querySelectorAll('#omServers .nk-srv').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.querySelectorAll('#omServers .nk-srv').forEach((b, i) => { b.classList.toggle('active', i === idx); b.setAttribute('aria-pressed', String(i === idx)); });
   stage?.classList.add('playing');
   if (idle) idle.classList.add('hidden');
 
