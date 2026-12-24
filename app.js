@@ -249,7 +249,7 @@ async function api(path,retry=1){
 function applyTheme(t){
   document.documentElement.dataset.theme=t;
   const meta=document.getElementById('metaThemeColor');
-  if(meta)meta.setAttribute('content',t==='light'?'#edf1f5':'#070b12');
+  if(meta)meta.setAttribute('content',t==='light'?'#f5f5f5':'#050505');
 }
 
 window.addEventListener('scroll',()=>{
